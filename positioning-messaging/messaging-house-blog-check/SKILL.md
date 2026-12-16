@@ -3,7 +3,7 @@ name: messaging-house-blog-check
 description: Checks a blog draft against the messaging house and the content brief, then adds the flags to the Google Doc or Word file. Use when a blog draft needs a check, or a report's flags go in the doc.
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Messaging house blog check
