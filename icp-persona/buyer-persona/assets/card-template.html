@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{first name}} · buyer persona</title>
+<!--
+How to fill this template.
+- Replace every {{...}}. Repeat a block as often as the card needs it; delete a block the card does not need.
+- Classes and attributes the check script reads, never rename them: headline, quote, label, count, opposite, basis, top, box, gap, explain, note, evidence, ev, ev-quote, intro, intro-line, detail, use, points, n, data-buyer, data-ev, data-opposite.
+- Every quote carries data-buyer with its buyer's number. Every count carries data-ev with the id of its block in the list of evidence.
+- Where a buyer said the opposite of an insight: after its count, <span class="opposite" data-ev="...">1 said the opposite</span> with the same data-ev, and in its block of the list of evidence one row for that buyer whose ev-quote carries data-opposite="yes" and whose "who" ends with "· said the opposite".
+- Every ring opens with its summary. Its list repeats the headlines below it word for word and in their order, with "9 of 12" or "Internal" in the span n; a "Missing information" block is not in it. The numbers come from the style sheet: never type them.
+- An insight holds one to three quotes, each in its own q block and from another buyer. Leave the detail line out where `references/rings.md` gives none.
+- A box labelled "Internal" or "Missing information" has no count and no block in the list of evidence.
+- A translation stands after the quote and outside it: <span class="translation">[Translation: ...]</span>.
+- Label classes: said = "Buyer said it", internal = "Internal", missing = "Missing information".
+- Ring colours: r1 green, r2 teal, r3 blue, r4 purple, r5 orange. A top quote takes its ring's colour.
+- With a branding document, change only the values under :root and add the logo in the header.
+-->
+<style>
+:root{--page:#f1f1f0;--card:#fff;--ink:#1d1d1f;--soft:#5f6368;--line:#e4e4e2;--bar:#f1f1f0;
+--said-bg:#dff3e1;--said:#1e6b2c;--int-bg:#fdf0d5;--int:#9a5b00;--mis-bg:#ececec;--mis:#5f6368;--rep-bg:#e3e9f8;--rep:#2f4a9a;
+--r1:#dff3e1;--r2:#d6eeea;--r3:#dde9fb;--r4:#e9e2fb;--r5:#fbe3d8;
+--sans:Inter,"Helvetica Neue",Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font:14px/1.5 var(--sans);color:var(--ink);padding:24px}
+.card{background:var(--card);border-radius:14px;max-width:860px;margin:0 auto;padding:28px}
+.head{display:flex;gap:14px;align-items:center}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--bar);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--soft)}
+.name{font-size:20px;font-weight:600}.sub{color:var(--soft)}
+.basis{background:var(--bar);border-radius:8px;padding:8px 12px;margin:14px 0 10px}
+.key{color:var(--soft);font-size:12px}
+.label,.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:500}
+.said{background:var(--said-bg);color:var(--said)}.internal{background:var(--int-bg);color:var(--int)}
+.missing{background:var(--mis-bg);color:var(--mis)}.report{background:var(--rep-bg);color:var(--rep)}
+.r1{background:var(--r1)}.r2{background:var(--r2)}.r3{background:var(--r3)}.r4{background:var(--r4)}.r5{background:var(--r5)}
+section{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+section>.pill{display:block;width:fit-content}
+section>.pill,h2,.explain,.question,.ev-head{break-after:avoid}
+h2{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;break-inside:avoid}
+.stack{display:grid;gap:8px;align-content:start}
+.box.gap{border-style:dashed;color:var(--soft)}
+.intro p{font-size:16px;line-height:1.55;margin:0 0 6px}
+.ring{counter-reset:insight}
+.summary{display:grid;grid-template-columns:1fr 1.35fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0 14px;break-inside:avoid;break-after:avoid}
+.about,.points{padding:14px 18px}.about .explain{margin:0 0 8px}.points-title{font-weight:600;margin-bottom:8px}
+.points ol{margin:0;padding-left:20px}.points li{margin:0 0 8px;line-height:1.35}.points li:last-child{margin:0}
+.n{color:var(--soft);font-size:12px;white-space:nowrap;margin-left:4px}.use{font-size:13px}
+.insights{display:flow-root}
+.insights>.box{width:calc(50% - 6px);margin-bottom:12px;float:right;clear:right}
+.insights>.box:nth-child(odd):not(.gap){float:left;clear:left}
+.insights>.box:not(.gap) .headline{counter-increment:insight}.insights>.box:not(.gap) .headline::before{content:counter(insight) "\00a0\00a0";color:var(--soft)}
+.insights .headline{font-size:15px;break-after:avoid}
+.detail{font-size:13px;margin:-2px 0 8px;break-after:avoid}
+.q{border-left:2px solid var(--line);padding:0 0 8px 10px;break-inside:avoid}.q:last-of-type{break-after:avoid;padding-bottom:0;margin-bottom:8px}.q .quote{margin:0 0 1px}
+.field{color:var(--soft);font-size:13px}
+.headline{font-size:16px;font-weight:600;line-height:1.3;margin-bottom:6px}
+.quote{font-family:var(--serif);color:#3c3c3e;margin:0 0 8px}
+.top{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;align-items:start}
+.top .pill{width:100%}.time{white-space:nowrap;font-family:var(--sans);font-size:12px;color:var(--soft)}
+.explain{font-weight:500;margin:8px 0 2px}.question{font-style:italic;color:var(--soft);margin:0 0 12px}
+.credit{border-top:1px solid var(--line);margin-top:20px;padding-top:12px;font-size:12px;color:var(--soft)}
+.note{max-width:860px;margin:14px auto 0;padding:0 28px;color:var(--soft);font-size:13px}
+.note strong{color:var(--ink)}
+.opposite{display:inline-block;font-size:12px;color:var(--soft);margin-right:4px}
+.count{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;background:var(--bar);color:var(--ink);margin-right:4px}
+.who{font-family:var(--sans);font-size:12px;color:var(--soft)}
+.evidence{background:var(--card);border-radius:14px;max-width:860px;margin:18px auto 0;padding:28px;break-before:page}
+.ev{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.ev-head{font-weight:600;margin-bottom:4px}.ev-row{margin:2px 0;break-inside:avoid}.ev-quote{font-family:var(--serif);color:#3c3c3e}
+.translation{display:block;color:var(--soft);font-size:13px;margin:0 0 8px}
+@page{size:A4;margin:11mm}
+@media print{body{background:#fff;padding:0;zoom:.85}.ring .box{break-inside:avoid}.card,.evidence{padding:0;border-radius:0}.note{padding:0}.ring{break-before:page;border-top:0;margin-top:0;padding-top:0}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div class="avatar">{{first two letters of the first name, in capitals}}</div>
+    <div><div class="name">{{first name}}</div>
+    <div class="sub">{{job title}} · {{role}} · {{ICP}} buying {{what is bought}}</div></div>
+  </div>
+  <div class="basis">{{the line under the header}}</div>
+  <div class="key">Each line: <span class="pill said">Buyer said it</span> <span class="pill internal">Internal</span> <span class="pill missing">Missing information</span></div>
+
+  <section class="intro">
+    <h2>{{first name}} in short</h2>
+    <p>{{the introduction}}</p>
+    <div class="key intro-line">A summary in our words of points on this card. Not a quote.</div>
+  </section>
+
+  <section>
+    <h2>Profile</h2>
+    <div class="grid">
+      <!-- Four boxes: What {{pronoun}}'s responsible for · Who {{pronoun}} reports to · How {{pronoun}}'s evaluated · Sources {{pronoun}} trusts -->
+      <!-- An addition to a line that already holds buyers' answers: wrap that line's box and a box labelled "Internal" below it in one <div class="stack">. -->
+      <!-- A second answer that two or more buyers gave: one more line with "fact" and its own count, before the label. -->
+      <div class="box"><div class="field">{{profile line name}}</div><div class="fact">{{the fact}} <span class="count" data-ev="p1">{{count}} of {{N}} buyers</span></div><span class="label said">Buyer said it</span></div>
+      <div class="box gap"><div class="field">{{profile line name}}</div><div>Nothing in these interviews. Add it if you know it.</div><span class="label missing">Missing information</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Top quotes</h2>
+    <div class="top">
+      <!-- One row per ring that has a quote: Trigger r1 · Result expected r2 · Concern r3 · How {{pronoun}} decided r4 · What won r5 -->
+      <span class="pill r1">Trigger</span><div><span class="quote" data-buyer="{{number}}">"{{quote}}"</span> <span class="time">Buyer {{number}}{{ · timestamp, or nothing}}</span></div>
+    </div>
+  </section>
+
+  <!-- One section per ring, 1 to 5, with its class r1 to r5 on the pill and on the points. Insights in the order of their counts. -->
+  <section class="ring">
+    <span class="pill r1">1 · Priority initiative</span>
+    <div class="summary">
+      <div class="about"><div class="explain">{{the ring's explanation}}</div><div class="question">{{the ring's question}}</div><div class="use">{{the ring's use}}</div></div>
+      <div class="points r1"><div class="points-title">In short</div><ol>
+        <li>{{headline, word for word}} <span class="n">{{count}} of {{N}}, or Internal</span></li>
+      </ol></div>
+    </div>
+    <div class="insights">
+      <div class="box"><div class="headline">{{headline in the buyer's voice}}</div><div class="detail">{{the detail line}}</div>
+        <div class="q"><p class="quote" data-buyer="{{number}}">"{{quote}}"</p><div class="who">Buyer {{number}}{{ · timestamp, or nothing}}</div></div>
+        <span class="count" data-ev="r1-1">{{count}} of {{N}} buyers</span><span class="label said">Buyer said it</span></div>
+      <div class="box"><div class="headline">{{headline in the buyer's voice}}</div><div>Added by the user{{ from where, when the user says so}}. No quote.</div><span class="label internal">Internal</span></div>
+      <div class="box gap"><div class="headline">{{what is missing}}</div><div>Nothing in these interviews. Add it if you know it.</div><span class="label missing">Missing information</span></div>
+    </div>
+  </section>
+
+  <div class="credit">Built on the 5 Rings of Buying Insight™ by Adele Revella, Buyer Persona Institute.</div>
+</div>
+<div class="note"><strong>What this card can't promise.</strong> {{the rest of the note}}</div>
+<div class="evidence">
+  <h2>List of evidence</h2>
+  <div class="key">One quote for every buyer counted, to check against the transcripts.</div>
+  <!-- One block per count on the card, in the card's order, its id the same as the count's data-ev. One row per buyer counted. -->
+  <div class="ev" id="r1-1"><div class="ev-head">{{headline or profile fact}} · {{count}} of {{N}} buyers</div>
+    <div class="ev-row"><span class="who">Buyer {{number}}{{ · timestamp, or nothing}}</span> <span class="ev-quote" data-buyer="{{number}}">"{{quote}}"</span></div>
+  </div>
+</div>
+</body>
+</html>
