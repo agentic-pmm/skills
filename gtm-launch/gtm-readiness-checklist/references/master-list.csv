@@ -1,0 +1,61 @@
+Section,Item,Description,Owner,Marketing moment,Sales moment,Product-led release,Only when
+Release foundations,Product or feature name defined,"The name customers will see for the new product, feature or add-on, approved by brand and legal.",PMM,Sometimes,Sometimes,Unlikely,
+Release foundations,Pricing defined,"Price is set. For a new offering with no reference point, this includes pricing research.",PMM or pricing team,Always,Always,Always,Has a price
+Release foundations,Packaging defined,"It's clear which plans get the release, and so which customers can use it.",PMM or pricing team,Always,Always,Unlikely,
+Release foundations,Core messaging defined,"The customer-facing copy on what is new and what customers get from it. Write it once you know the channels and touchpoints, so it fits where it will be used. Approved by legal when needed.",PMM,Always,Always,Sometimes,
+Release foundations,Product's source of truth updated,"The internal reference that holds everything known about the product: ICP, use cases, verticals, positioning and messaging, etc. Updated with the release.",PMM,Always,Sometimes,Unlikely,
+Release foundations,Core asset: Visuals,"Images or screenshots used across the announcement, social posts and customer comms.",Product + PMM,Always,Sometimes,Sometimes,
+Release foundations,Core asset: Video or demo,"A short video or demo that shows the release in action. Used on the website, on social and by sellers.",Product + PMM,Always,Sometimes,,
+Release foundations,Core asset: Customer quotes,"Quotes or testimonials from customers who used the release early, for example in a beta or early access programme.",Product + PMM,Sometimes,Sometimes,,
+Sales enablement,Announcement to customer-facing teams,"A short message to sellers, customer success and other customer-facing teams that the release is coming, for example in a team channel.",Product + PMM,Always,Always,Sometimes,
+Sales enablement,New-hire onboarding,"Product information in onboarding for new customer-facing hires, updated with the release.",Product + PMM,Always,Sometimes,,
+Sales enablement,Internal enablement video or asset,A short internal video or asset that recaps what is changing and the details that matter. Often attached to the internal announcement.,Product + PMM,Always,Always,Unlikely,
+Sales enablement,Internal FAQ,Answers to the questions sellers will get from customers and prospects.,Product + PMM,Always,Always,,
+Sales enablement,Internal enablement session(s),"A session, live or recorded, that walks sellers, SDRs, pre-sales and customer success through what is new, why it matters and who it is for. For big changes think of follow-up sessions too.",Product + PMM,Always,Always,,
+Sales enablement,Sales playbook,"The playbook sellers follow for this product, includes talking points, pitch script, objections handling. Updated or created with the release.",PMM,Always,Always,,
+Sales enablement,Competitive battlecards,Battlecards updated where the release changes how you compare with competitors.,PMM,Always,Sometimes,,
+Sales enablement,Demo playbook,"The guide sellers and solution consultants follow when they demo, updated or created with the release.",Product + PMM,Always,Sometimes,,
+Sales enablement,Demo environment,"The environment used for live demos, updated or created with the release.",Product + PMM,Always,Always,Unlikely,
+Sales enablement,Sales outreach kit,"Ready-to-use emails, messages and email sequences sellers send to customers and prospects about the release.",PMM,Always,Always,,
+Sales enablement,Enablement platform page or hub,"Page or hub on the sales enablement platform that holds everything about the release, with links to the collateral.",PMM,Always,Always,,
+Sales enablement,Collateral: sales deck,"The customer-facing pitch deck, updated or created with the release.",PMM,Always,Sometimes,,
+Sales enablement,Collateral: product one-pager,Overarching product one-pager updated or created.,PMM,Always,Always,,
+Sales enablement,Collateral: launch video or asset,"A short customer-facing video or asset sellers can send to prospects, for example to restart a stalled conversation.",Product + PMM,Sometimes,Always,,
+Sales process,End-to-end sales process,"Sellers can quote it, customers can be billed, and it can be switched on for them. Checked end to end before the first deal.",Sales ops,Always,Always,Always,Has a price
+Sales process,Seller guidance on the sales process,"Step-by-step guidance for sellers on how to quote, order and activate it, so the first deals do not stall.",Sales ops,Always,Always,Always,Has a price
+Sales process,Sales targets and incentives,"Sellers have targets and incentives that include the new offering, so they have a reason to sell it.",Sales leadership,Always,Always,Always,Has a price
+Sales process,Commercial terms and contracts,"New or updated commercial terms are in place. This could be terms & conditions, terms of service, service specification, customer agreements etc.",Legal,Always,Always,Always,"Has a price, Existing terms change"
+Sales process,Data and security documents,"New or updated data and security docs are in place. This could include data processing agreement, data architecture and flows, privacy and security documents, etc.",Privacy and security,Always,Always,Always,Data handling change
+Customer launch,Customer comms: Advance notice,Notice to affected customers when existing commercial terms or data handling change. The period differs by company and contract.,Customer readiness,Always,Always,Always,"Existing terms change, Existing data handling change"
+Customer launch,Customer comms: Launch announcement,"Existing customers are informed about the release. Could be through an in-app notification, an email or a part of the customer newsletter.",PMM + marketing,Always,Always,Sometimes,
+Customer launch,Customer comms: Lifecycle,Existing automated emails and onboarding flows checked and updated so they reflect the release.,Marketing,Sometimes,Sometimes,Sometimes,
+Customer launch,Customer comms: Upgrade or upsell,Upgrade comms for customers who need another plan to get access to the release (e.g. customers on legacy plans).,PMM + marketing,Sometimes,Sometimes,,
+Customer launch,Event: Launch webinar or event for customers,A webinar or event that shows existing customers the release and how to get the most from it.,Product + PMM + sales engineering,Sometimes,Unlikely,,
+Market launch,Comms: Company-wide,"Announcing the release to the full company, for example at an all-hands.",Marketing,Sometimes,,,
+Market launch,Website: Product pages updated,"All pages that mention the product reflect the release. Could also include industry or solution pages, etc.",Website team,Always,Always,Unlikely,
+Market launch,Website: Landing page,A dedicated landing page for the release. Often needed for a paid campaign.,Website team,Always,Sometimes,,
+Market launch,Website: Banner,Banners on the website that point visitors to the landing page.,Website team,Always,,,
+Market launch,Website: Pricing page,"The plan cards on your pricing page show the release where it belongs, such as a new add-on or a feature added to a plan.",Website team,Sometimes,Sometimes,Unlikely,
+Market launch,PR: Press release,The announcement for media and the company's newsroom.,Comms and PR,Always,,,
+Market launch,PR: Media outreach,Proactive outreach to journalists and media so they cover the release.,Comms and PR,Always,,,
+Market launch,PR: Media statement and Q&A,A prepared statement and answers to the questions media are likely to ask.,Comms and PR,Always,Sometimes,,
+Market launch,PR: Spokesperson briefing,"Prepares spokespeople for interviews: key messages, likely questions and background.",Comms and PR,Always,,,
+Market launch,Social: Launch post,The main post announcing the release on the company's social channels.,Marketing,Always,Always,Sometimes,
+Market launch,Social: Posts by execs,"Posts by company leaders sharing their own view on the release, published around launch day.",Marketing,Always,Sometimes,,
+Market launch,Social: Employee amplification,Ready-to-share copy and assets so employees can post about the release.,Marketing,Always,,,
+Market launch,Social: Video channels,"Product videos added to the company's video channels, with titles and links to learn more.",Marketing,Always,,,
+Market launch,Social: Paid promotion,Paid social or ads that take the announcement to priority audiences.,Marketing,Always,,,
+Market launch,Social: Follow-up posts,"Post-launch posts to keep the release visible. Example: best media coverage amplified, behind the scenes, technology deep dives, etc.",Marketing,Always,,,
+Market launch,Content: Launch blog post,A blog post that announces the release and what customers can do with it.,Marketing,Always,,,
+Market launch,Content: Thought leadership blog post,A blog post on the bigger topic behind the release. It can mention the release without being an announcement.,Marketing,Sometimes,,,
+Market launch,"Events: Relevant industry, customer and partner events","The release can be showcased or demoed there, or woven into the messaging.",Marketing,Always,Always,,
+Market launch,Events: Launch webinar or event for prospects,"Targeted, small-scale webinar or event that presents the release to prospects.",Marketing,Sometimes,Sometimes,,
+Partner enablement,Partner comms: Advance notice,"Notice to partners when existing commercial terms or data handling change, so they can inform customers contracted through them. Partner contracts often dictate a specific notice period.",Partner team,Always,Always,Always,"Existing terms change, Existing data handling change, If applicable"
+Partner enablement,Partner comms: Launch announcement,"Partners are informed about the release, ideally a few days before the public announcement.",Partner team,Always,Always,Sometimes,If applicable
+Partner enablement,Partner enablement,Enablement session and assets for partners on what is changing and what it means for their customers. Often reusing sales enablement content.,PMM + partner team,Always,Always,Sometimes,If applicable
+Partner enablement,Collateral for partners,"Customer-facing material partners can use, often the same deck, one-pager and assets created for sellers.",PMM + partner team,Always,Always,Sometimes,If applicable
+Customer support,Support team informed and enabled,Support knows what is changing and can answer customer questions.,PMM + customer readiness,Always,Always,Always,
+Customer support,Help centre content and release notes,Create new help centre content or update existing articles so they reflect the release. Whether it needs a new article depends on what already exists.,Customer readiness,Always,Always,Always,
+Success measurement,Success metrics defined,"What success looks like for this release, agreed before launch (example: adoption, revenue, win rate, etc).",Product + PMM + Marketing,Always,Always,Sometimes,
+Success measurement,Tracking in place,Tracking set up so the success metrics can be measured from day one.,Product + PMM + Marketing,Always,Always,Sometimes,
+Success measurement,Customer feedback loop,"A way to capture what customers say about the release after launch, and who it goes to.",Customer success or support,Always,Always,Sometimes,
