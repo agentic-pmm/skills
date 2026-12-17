@@ -1,0 +1,1954 @@
+<title>Workstation</title>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=Caveat:wght@600&family=Shantell+Sans:wght@700&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* One top bar, one view at a time: setup (guided), overview (cards), brief (one item's input), board (one item, zoomable).
+   Everything shown comes from the database: config/main and items/<id>. Opened without Claude (a local file) it runs on sample data. */
+:root {
+  --bg: #FEFDFB; --panel: #FFFFFF; --ink: #211C17; --muted: #6B635B; --line: #E6E1DB; --soft: #F5F1EC; --blush: #FBF2EE;
+  --accent: #5654FF; --on-accent: #FFFFFF;
+  --ok: #1F7A4D; --ok-bg: #DDF2E6; --warn: #8A5300; --warn-bg: #FFF0D2; --info: #2A5E9E; --info-bg: #E2EEFB;
+  --font: "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --hand: "Caveat", "Bradley Hand", cursive;
+  --bfont: "Work Sans", ui-rounded, system-ui, sans-serif;      /* board font; the brand font is put in front of it */
+  --brand: var(--accent);                                                      /* the owner's brand colour: used inside the previews only */
+  --tint: color-mix(in srgb, var(--brand) 11%, #FFFFFF);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #171615; --panel: #211F1E; --ink: #EFECE8; --muted: #A8A29C; --line: #3A3735; --soft: #2A2826; --blush: #2B2421; --accent: #9795FF; --on-accent: #14121F;
+  --ok: #6FD3A0; --ok-bg: #173526; --warn: #F2C063; --warn-bg: #3A2C10; --info: #8DBBF2; --info-bg: #17293F; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #171615; --panel: #211F1E; --ink: #EFECE8; --muted: #A8A29C; --line: #3A3735; --soft: #2A2826; --blush: #2B2421; --accent: #9795FF; --on-accent: #14121F;
+  --ok: #6FD3A0; --ok-bg: #173526; --warn: #F2C063; --warn-bg: #3A2C10; --info: #8DBBF2; --info-bg: #17293F; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--panel); border-bottom: 1px solid var(--line); padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top h1 { margin: 0 auto 0 0; font-size: 16px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 13.5px; }
+.btn:hover { background: var(--soft); }
+.btn--main { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.btn--main:hover { background: var(--accent); filter: brightness(.94); }
+.btn--big { padding: 11px 22px; font-size: 15px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.demo { background: var(--warn-bg); color: var(--warn); font-size: 13.5px; font-weight: 600; padding: 8px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.demo button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 0; }
+main { max-width: 1180px; margin: 0 auto; padding-block: 24px 72px; display: flex; flex-direction: column; gap: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h2 { margin: 0; font-size: 24px; font-weight: 750; letter-spacing: -.01em; text-wrap: balance; }
+h3 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 28px; color: var(--muted); max-width: 60ch; }
+.pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; background: var(--soft); color: var(--muted); }
+.pill[data-s="out"], .pill[data-s="pub"] { background: var(--ok-bg); color: var(--ok); }
+.pill[data-s="draft"], .pill[data-s="wip"] { background: var(--warn-bg); color: var(--warn); }
+.pill[data-s="pushed"] { background: var(--info-bg); color: var(--info); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.inp { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+textarea.inp { min-height: 76px; resize: vertical; }
+.fallback { width: 100%; box-sizing: border-box; min-height: 110px; font: 12.5px/1.5 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.lnk { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; font-size: 14px; padding: 0; align-self: flex-start; }
+
+/* ---- setup: a guided flow, one question group at a time ---- */
+.wiz { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 820px) { .wiz { grid-template-columns: 1fr; } }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 76px; }
+@media (max-width: 820px) { .steps { position: static; flex-direction: row; overflow-x: auto; } }
+.steps button { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 9px 10px; border-radius: 10px; text-align: left; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.steps button:hover { background: var(--soft); }
+.steps button[aria-current="step"] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.steps i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12.5px; font-weight: 700; background: var(--soft); color: var(--muted); }
+.steps button[aria-current="step"] i { background: var(--accent); color: var(--on-accent); }
+.steps button[data-done="true"] i { background: var(--ok-bg); color: var(--ok); }
+.steps button[data-done="warn"] i { background: var(--warn-bg); color: var(--warn); }
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px 28px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.pane > .eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.pane > p { margin: 0; color: var(--muted); max-width: 62ch; }
+.f { display: flex; flex-direction: column; gap: 6px; }
+.f label, .f .lab { font-weight: 700; }
+.f small { color: var(--muted); font-size: 13.5px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.pick { text-align: left; border: 1.5px solid var(--line); background: var(--panel); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 3px; }
+.pick:hover { border-color: var(--accent); }
+.pick[aria-pressed="true"] { border-color: var(--accent); background: var(--blush); }
+.pick b { font-size: 15px; }
+.pick span { font-size: 13px; color: var(--muted); }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 6px 13px; font-weight: 600; font-size: 13.5px; }
+.chip:hover { border-style: solid; border-color: var(--accent); color: var(--accent); }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.ch { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 1.2fr auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.ch--x { grid-template-columns: 1.6fr 1fr auto; }
+.ch > * { min-width: 0; }
+.ch .inp { background: var(--panel); }
+.ch[data-bad="true"] { border-color: var(--warn); }
+@media (max-width: 720px) { .ch, .ch--x { grid-template-columns: 1fr 1fr; } }
+.x { border: 0; background: transparent; color: var(--muted); font-size: 18px; padding: 4px 8px; border-radius: 8px; }
+.x:hover { background: var(--soft); }
+.nav { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.nav .sp { margin-left: auto; font-size: 13px; color: var(--muted); }
+.mini { border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.mini__r { display: flex; gap: 8px; align-items: stretch; overflow-x: auto; padding-bottom: 2px; }
+.tile { flex: none; min-width: 84px; max-width: 150px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); padding: 8px 10px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; gap: 4px; justify-content: space-between; min-height: 62px; }
+.tile small { font-weight: 600; color: var(--muted); font-size: 11px; }
+.tile--fixed { background: var(--soft); }
+.tile--bar { min-width: 3px; max-width: 3px; padding: 0; background: var(--line); border: 0; }
+/* example material: drop zone + thumbnails */
+.drop--big { padding: 34px 16px; }
+.inp--big { min-height: 130px; }
+.more { border-top: 1px solid var(--line); padding-top: 14px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.more[open] summary { margin-bottom: 12px; }
+.drop { position: relative; border: 1.5px dashed var(--line); border-radius: 14px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; background: var(--panel); transition: border-color .15s, background .15s; }
+.drop--on, .drop:hover { border-color: var(--accent); background: var(--blush); }
+.drop__in { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop__in:disabled { cursor: default; }
+.drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.drop span { font-size: 13px; }
+.drop__msg { margin: 4px 0 0; font-size: 13px; color: var(--warn); min-height: 0; }
+.drop__msg:empty { display: none; }
+.exg { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 10px; }
+.exg__t { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.exg__t img, .exg__f { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); }
+.exg__f { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.exg__t small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exg__t .x { position: absolute; top: 2px; right: 2px; background: var(--panel); border-radius: 50%; }
+/* mini board: one small animated sketch per frame */
+.mini__r:has(.tile--mk) { flex-wrap: wrap; overflow: visible; }
+.mini__r:has(.tile--mk) .tile--bar { display: none; }
+.tile--mk { width: 112px; min-width: 112px; max-width: 112px; justify-content: flex-start; gap: 8px; animation: mkIn .5s cubic-bezier(.2,.8,.2,1) var(--t, 0s) both; }
+.tile__n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini__hand { margin: 0; font-size: 19px; }
+.mk { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.mk i, .mk b { display: block; font-style: normal; }
+.mk__l { height: 4px; border-radius: 3px; background: var(--line); width: var(--w, 80%); transform-origin: left; animation: mkGrow .55s ease-out var(--d, 0s) both; }
+.mk__l--bold { height: 6px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mk__l--dot { position: relative; margin-left: 8px; width: calc(var(--w, 80%) - 8px); }
+.mk__l--dot::before { content: ""; position: absolute; left: -8px; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--brand); }
+.mk__l--hand { height: 3px; background: color-mix(in srgb, var(--warn) 45%, transparent); }
+.mk--note { background: var(--warn-bg); border-radius: 4px; padding: 7px 6px; transform: rotate(-1.5deg); }
+.mk__b { border-radius: 5px; animation: mkPop .45s ease-out var(--d, 0s) both; }
+.mk__img { height: 40px; background: linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--brand) 35%, var(--tint))); }
+.mk__img--wide { height: 34px; }
+.mk__img--sq { height: auto; aspect-ratio: 1; }
+.mk__vid { display: flex; align-items: center; justify-content: center; }
+.mk__vid b { width: 0; height: 0; border-left: 10px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.mk__who { display: flex; align-items: center; gap: 5px; }
+.mk__who b { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); flex: none; animation: mkPop .4s ease-out .1s both; }
+.mk__who .mk__l { width: 55%; height: 5px; }
+.mk__re { display: flex; gap: 3px; } .mk__re b { width: 7px; height: 7px; border-radius: 50%; background: var(--line); animation: mkPop .3s ease-out 1.1s both; }
+.mk__re b:nth-child(2) { animation-delay: 1.2s; } .mk__re b:nth-child(3) { animation-delay: 1.3s; }
+.mk__btn { width: 46%; height: 10px; border-radius: 999px; background: var(--brand); }
+.mk__bar { height: 6px; background: var(--soft); border-radius: 3px; }
+.mk__slide { aspect-ratio: 16 / 9; border: 1px solid var(--line); background: var(--bg); padding: 6px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.mk__slide .mk__l { width: 60%; } .mk__slide .mk__l--bold { width: 80%; }
+.mk__vis { position: relative; flex: 1; min-height: 64px; background: linear-gradient(140deg, var(--brand), color-mix(in srgb, var(--brand) 40%, #fff)); overflow: hidden; }
+.mk__vis::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: mkShine 3.2s ease-in-out 1s infinite; }
+.mk__spark { position: absolute; right: 10px; top: 10px; width: 12px; height: 12px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: mkTwinkle 2.4s ease-in-out infinite; }
+.mk__link { height: 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+.mk__ck { display: flex; align-items: center; gap: 5px; }
+.mk__ck b { width: 9px; height: 9px; flex: none; border-radius: 3px; border: 1.5px solid var(--line); box-sizing: border-box; animation: mkTick .3s ease-out var(--d, 0s) both; }
+.mk__ck .mk__l { width: 70%; animation: none; }
+@keyframes mkIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes mkGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mkPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes mkTick { to { background: var(--ok); border-color: var(--ok); } }
+@keyframes mkShine { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes mkTwinkle { 0%, 100% { transform: scale(.8) rotate(0); opacity: .7; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+/* The small board is a still picture. The page redraws it on every change, so any entrance animation would replay and flicker. */
+.tile--mk, .mk__l, .mk__b, .mk__who b, .mk__re b, .mk__ck b, .mk__spark, .mk__vis::after { animation: none !important; } .mk__ck b { background: var(--ok); border-color: var(--ok); }
+.todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.todo li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.todo li[data-k="block"] { background: var(--warn-bg); color: var(--warn); }
+.todo li[data-k="hint"] { background: var(--soft); color: var(--muted); }
+.todo li button { margin-left: auto; }
+.sum { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; }
+.sum dt { color: var(--muted); } .sum dd { margin: 0; font-weight: 600; }
+
+/* ---- overview ---- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { text-align: left; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
+.card:hover { border-color: var(--accent); }
+.card img, .ph { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--soft); }
+.ph { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; font-weight: 600; }
+.card__b { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.card__t { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.card__s { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dots { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.dots li { display: flex; justify-content: space-between; gap: 8px; }
+.start { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 30px; display: flex; flex-direction: column; gap: 18px; max-width: 760px; }
+.how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; counter-reset: how; }
+.how li { counter-increment: how; background: var(--bg); border-radius: 12px; padding: 14px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.how li::before { content: counter(how); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
+.how b { font-size: 15px; }
+
+/* ---- brief: what the owner tells Claude about one item ---- */
+.brief { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+.bq { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.bq label { font-weight: 700; }
+.bq small { color: var(--muted); font-size: 13.5px; }
+.note { background: var(--info-bg); color: var(--info); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+
+/* ---- board: one item, every element side by side, zoomable ---- */
+.zoom { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.zoom button { border: 0; background: transparent; font-weight: 700; font-size: 14px; padding: 5px 10px; border-radius: 8px; }
+.zoom button:hover { background: var(--soft); }
+.zoom output { min-width: 46px; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+main.wide { max-width: none; padding: 0; display: block; overflow-x: auto; }
+.board { zoom: var(--z, .3); width: max-content; padding: 120px 120px 200px; font-family: var(--bfont); -webkit-font-smoothing: antialiased; }
+.row-title { font-size: 72px; font-weight: 800; line-height: 1.1; margin: 0 0 260px; color: var(--ink); letter-spacing: 0; }
+.cols { display: flex; gap: 80px; align-items: flex-start; }
+.frame { flex: none; position: relative; color: #353535; }
+.flabel { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 18px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; font-size: 40px; font-weight: 800; line-height: 1.12; color: var(--ink); }
+.fhead { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.fhead > button { flex: none; }
+.fname { min-width: 0; overflow-wrap: anywhere; }
+.ftools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.ftools:empty { display: none; }
+.ftools > * { flex: none; max-width: 100%; }
+.flabel .pill { font-size: 20px; padding: 6px 16px; }
+.ftool { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 20px; font-weight: 700; border-radius: 999px; padding: 7px 16px; font-family: inherit; }
+.ftool--main { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.divider { width: 40px; display: flex; justify-content: center; align-self: stretch; }
+.divider span { width: 4px; border-radius: 2px; background: var(--line); }
+.shot { display: block; width: 1200px; height: 800px; object-fit: cover; background: #F6F1F2; }
+.board div.ph { aspect-ratio: auto; font-size: 30px; font-weight: 700; color: #A79EA0; background: #F6F1F2; outline: 4px dashed #E2D9DB; outline-offset: -32px; text-align: center; padding: 60px; box-sizing: border-box; }
+.k { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6E6A6B; }
+.board .lnk { color: var(--brand); font-size: 15px; }
+.ed { border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; min-height: 1.4em; transition: box-shadow .15s; }
+.ed:hover { box-shadow: 0 0 0 2px rgba(55,118,195,.25); }
+.ed:focus { box-shadow: 0 0 0 2px #3776C3; }
+.ed:empty::before { content: attr(data-ph); color: #A79EA0; }
+
+.check { width: 420px; min-height: 560px; box-sizing: border-box; padding: 28px 28px 26px; background: #FFFFFF; color: #353535; display: flex; flex-direction: column; gap: 12px; }
+.check h3 { margin: 0 0 6px; font-weight: 800; font-size: 22px; line-height: 1.25; letter-spacing: 0; text-transform: none; color: #353535; }
+.citem { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; border: 0; background: #FFFFFF; box-shadow: inset 0 0 0 2px #E7E3E4; text-align: left; color: #353535; font-family: inherit; }
+.citem .dot { width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: inset 0 0 0 2px #C9C4C6; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.citem svg { display: none; }
+.citem__t { display: flex; flex-direction: column; min-width: 0; }
+.citem__t b { font-weight: 700; font-size: 17px; line-height: 1.25; }
+.citem__t small { font-size: 13px; font-weight: 600; color: #8A8486; }
+.citem[aria-pressed="true"] { background: #EEF8F2; box-shadow: inset 0 0 0 2px #BFE6CF; color: #1F6B45; }
+.citem[aria-pressed="true"] .dot { background: #1F7A4D; box-shadow: inset 0 0 0 2px #1F7A4D; }
+.citem[aria-pressed="true"] svg { display: block; }
+.citem[aria-pressed="true"] small { color: #1F6B45; }
+.check .inp { background: #FBFAFA; border-color: #E7E3E4; color: #353535; font-size: 14px; padding: 7px 10px; }
+.check__meta { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #F0ECEC; padding-top: 14px; margin-top: 6px; font-size: 14px; font-weight: 600; color: #6E6A6B; }
+.check__meta label { display: flex; align-items: center; gap: 8px; }
+.check__src { font-size: 13px; line-height: 1.45; color: #8A8486; font-weight: 500; }
+.cstatus { margin-top: auto; align-self: flex-start; font-weight: 700; font-size: 15px; border-radius: 999px; padding: 8px 14px; background: #F4F2F2; color: #535353; }
+.cstatus[data-done="true"] { background: #DDF2E6; color: #1F6B45; }
+.chint { font-size: 13px; color: #8A8486; }
+
+.cl { width: 1200px; background: #FBFBFB; display: flex; flex-direction: column; color: #353535; }
+.bar { display: flex; align-items: center; gap: 16px; padding: 16px 24px; background: #FFFFFF; border-bottom: 1px solid rgba(53,53,53,.1); }
+.bar__txt { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bar__s { font-size: 13.5px; font-weight: 600; color: #6E6A6B; line-height: 1.4; }
+.cbtn { flex-shrink: 0; border: 0; color: #FFFFFF; background: #353535; border-radius: 999px; padding: 11px 20px; font-weight: 700; font-size: 15px; font-family: inherit; }
+.pg { padding: 0 60px; font-weight: 500; line-height: 1.5; }
+.pg .update { display: flex; gap: 48px; padding: 56px 0 64px; }
+.pg .meta { flex: 0 0 180px; display: flex; flex-direction: column; gap: 6px; align-self: flex-start; }
+.pg .meta time { font-size: 15px; font-weight: 700; }
+.pg .meta .author { font-size: 13px; color: #707070; }
+.pg .main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.pg .h2 { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; }
+.pg .summary { margin: 0; color: #535353; font-size: 17px; line-height: 1.6; max-width: 40em; }
+.pg .tags { display: flex; gap: 8px; }
+.pg .tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--tint); color: var(--brand); }
+.pg .visual { background: #F4F4F4; border-radius: 20px; padding: 32px; }
+.pg .visual img, .pg .visual .ph { width: 788px; height: 525px; object-fit: cover; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(53,53,53,.06), 0 20px 50px rgba(53,53,53,.10); }
+.pg .toggle { align-self: flex-start; display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 700; color: #353535; background: #FFFFFF; border: 1.5px solid rgba(53,53,53,.2); border-radius: 999px; padding: 8px 18px; font-family: inherit; }
+.pg .toggle span { color: var(--brand); }
+.pg .storywrap { display: flex; flex-direction: column; gap: 14px; }
+.pg .story { display: flex; flex-direction: column; gap: 16px; max-width: 40em; padding-top: 8px; }
+.pg .story h3 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; padding-top: 12px; text-transform: none; color: #353535; }
+.pg .story p { margin: 0; color: #535353; font-size: 16.5px; line-height: 1.65; }
+.pg .story.ed { display: block; color: #535353; font-size: 16.5px; line-height: 1.65; }
+.pg .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pg .checks li { position: relative; padding-left: 28px; line-height: 1.5; font-size: 15.5px; font-weight: 600; }
+.pg .checks li::before, .sl-b li::before { content: "\2713"; border-radius: 50%; background: var(--tint); color: var(--brand); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.pg .checks li::before { position: absolute; left: 0; top: 2px; width: 18px; height: 18px; font-size: 11px; }
+.foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 24px; background: #FFFFFF; border-top: 1px solid rgba(53,53,53,.1); min-height: 84px; box-sizing: border-box; }
+.foot__s { font-size: 13.5px; font-weight: 600; color: #6E6A6B; }
+.foot__wf { flex: 1 1 100%; font-size: 14px; line-height: 1.5; color: #1F6B45; background: #EEF8F2; border-radius: 10px; padding: 10px 14px; overflow-wrap: anywhere; }
+.foot .fallback { color: #353535; background: #FBFAFA; }
+
+.li { width: 640px; background: #F4F2EE; padding: 24px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.li__card { background: #FFFFFF; border-radius: 10px; border: 1px solid #E0DFDC; overflow: hidden; display: flex; flex-direction: column; }
+.li__head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 0; }
+.li__av { width: 48px; height: 48px; border-radius: 6px; background: var(--tint); color: var(--brand); display: flex; align-items: center; justify-content: center; padding: 5px; box-sizing: border-box; flex: none; overflow: hidden; font-size: 20px; font-weight: 800; }
+.li__av img { width: 100%; height: auto; }
+.li__who { flex-grow: 1; display: flex; flex-direction: column; font-size: 12.5px; color: #666666; }
+.li__who b { font-size: 15px; color: #191919; }
+.li__text { padding: 12px 16px; font-size: 14.5px; line-height: 1.45; color: #191919; }
+.li__img, .li .ph { width: 590px; height: 393px; object-fit: cover; }
+.li__acts { display: flex; gap: 2px; padding: 4px 8px; border-top: 1px solid #EBEBEB; }
+.li__acts span { flex: 1 1 0; text-align: center; font-weight: 600; font-size: 14px; color: #5E5E5E; padding: 10px 4px; }
+
+.em { width: 720px; background: #F4F2EE; padding: 24px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #191919; }
+.em__card { background: #FFFFFF; border-radius: 10px; border: 1px solid #E0DFDC; overflow: hidden; }
+.em__row { display: flex; gap: 10px; padding: 12px 18px; border-bottom: 1px solid #EBEBEB; font-size: 14px; }
+.em__row > span:first-child { color: #6E6A6B; width: 64px; flex: none; }
+.em__subj { font-weight: 700; flex: 1; }
+.em__body { padding: 18px; font-size: 15px; line-height: 1.55; }
+
+.slide { width: 1280px; height: 720px; box-sizing: border-box; padding: 64px; background: #FFFFFF; color: #353535; display: grid; grid-template-columns: 560px 552px; column-gap: 40px; align-items: center; position: relative; }
+.sl-txt { display: flex; flex-direction: column; gap: 22px; }
+.sl-kick { align-self: flex-start; font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
+.sl-h { margin: 0; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.sl-body { display: flex; flex-direction: column; gap: 14px; }
+.sl-w { margin: 0; font-size: 20px; line-height: 1.5; color: #535353; }
+.sl-body.ed { display: block; font-size: 20px; line-height: 1.5; color: #535353; }
+.sl-b { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sl-b li { display: flex; gap: 12px; align-items: baseline; font-size: 19px; font-weight: 600; line-height: 1.4; }
+.sl-b li::before { flex: none; width: 24px; height: 24px; font-size: 13px; display: inline-flex; transform: translateY(3px); }
+.sl-img, .slide .ph { width: 552px; height: 368px; object-fit: cover; border-radius: 16px; }
+.sl-foot { position: absolute; left: 64px; bottom: 34px; font-size: 13px; font-weight: 700; color: #8A8486; }
+
+/* your own elements */
+.xnote { width: 560px; min-height: 360px; box-sizing: border-box; background: #FFF8DC; padding: 30px; font-size: 19px; line-height: 1.55; color: #4A4330; box-shadow: 0 10px 30px rgba(53,53,53,.08); }
+.xmedia { display: block; width: 800px; background: #F6F1F2; }
+.xmedia.ph { height: 520px; }
+.xmedia--wide { width: 1600px; }
+.xlink { width: 560px; box-sizing: border-box; background: #FFFFFF; padding: 26px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; }
+.xlink a { color: var(--brand); font-weight: 700; overflow-wrap: anywhere; }
+.xlink .inp { background: #FBFAFA; border-color: #E7E3E4; color: #353535; }
+
+/* ---- look: warm white ground, one indigo accent for titles, dark pill buttons, hairlines instead of boxes, a handwritten aside ---- */
+h2 { font-weight: 600; }
+.top { background: var(--bg); padding-block: 12px; }
+.top h1 { font-weight: 600; }
+.btn { padding: 8px 16px; }
+.btn--main, .btn--main:hover { background: var(--ink); color: var(--bg); filter: none; }
+.btn--main:hover { opacity: .86; }
+.btn--big { padding: 12px 24px; }
+.hand { font: 600 26px/1.1 var(--hand); color: var(--accent); }
+.demo { background: var(--blush); color: var(--ink); font-weight: 500; }
+.wiz { gap: 40px 56px; grid-template-columns: 250px minmax(0, 1fr); }
+@media (max-width: 820px) { .wiz { grid-template-columns: 1fr; } }
+.pane { background: transparent; border: 0; border-radius: 0; padding: 4px 0 0; gap: 22px; }
+.pane > .eyebrow { font-size: 12px; font-weight: 600; }
+.pane > h2 { font-size: clamp(28px, 3.4vw, 36px); line-height: 1.22; color: var(--accent); }
+.pane > p { font-size: 17px; line-height: 1.6; }
+.steps button[aria-current="step"] { background: var(--blush); box-shadow: none; }
+.pick { border-width: 1px; border-radius: 16px; padding: 18px; }
+.pick[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.inp { background: var(--panel); border-radius: 10px; padding: 11px 13px; }
+.ch { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; }
+.ch[data-bad="true"] { border-color: var(--warn); }
+.chip { border-style: solid; background: var(--panel); }
+.mini { background: var(--blush); border: 0; border-radius: 16px; padding: 18px 20px; }
+.nav .sp { font: 600 22px/1 var(--hand); color: var(--accent); }
+.brief > h2 { font-size: clamp(28px, 3.4vw, 36px); line-height: 1.22; color: var(--accent); }
+.brief > .muted { font-size: 17px; line-height: 1.6; }
+.bq { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 6px 0 20px; }
+.start { background: var(--blush); border: 0; border-radius: 20px; padding: 36px; }
+.start h2 { font-size: 30px; color: var(--accent); }
+.how li { background: var(--panel); border-radius: 16px; padding: 18px; }
+.how li::before { background: var(--accent); }
+.card { border-radius: 16px; }
+.note { background: var(--blush); color: var(--ink); border-radius: 14px; }
+.row-title, .flabel { font-weight: 600; }
+.welcome { max-width: 760px; margin: 0 auto; padding-top: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
+.welcome__ph { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; box-shadow: 0 18px 50px rgba(86, 84, 255, .18); }
+.welcome__h { font-size: clamp(32px, 5vw, 48px); line-height: 1.14; font-weight: 600; letter-spacing: -.01em; }
+.welcome__h span { display: block; color: var(--accent); }
+.welcome__p { margin: 0; font-size: 18px; line-height: 1.62; color: var(--muted); max-width: 60ch; }
+.welcome__by { margin: 0; font-size: 14px; color: var(--muted); }
+.welcome__by b { color: var(--ink); font-weight: 600; }
+.welcome .how { text-align: left; align-self: stretch; margin-top: 22px; }
+.welcome .how li { background: var(--blush); }
+/*WSFILM-CSS*/
+.wsfilm { width: min(1100px, calc(100vw - 32px)); aspect-ratio: 3 / 1; position: relative; align-self: center; flex: none; overflow: hidden; margin-block: 6px; }
+.wsfilm-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 640px; transform-origin: 0 0; text-align: left; line-height: normal;
+  --ground: #FFFDF8; --main: #BBDDF5; --second: #2B2333; --accent: #D97757; color: var(--second); font-family: var(--font);
+  --faint: color-mix(in srgb, var(--second) 28%, transparent); --blush: color-mix(in srgb, var(--accent) 45%, var(--main)); --warm: color-mix(in srgb, var(--accent) 22%, var(--ground)); }
+.wsfilm-scene { position: absolute; inset: 0; }
+.wsfilm .ground { position: absolute; inset: 0; }
+.wsfilm .words { position: absolute; margin: 0; display: flex; flex-direction: column; gap: 24px; } .wsfilm .words > * { margin: 0; }
+.wsfilm .line { font-family: "Shantell Sans", var(--hand); font-size: 60px; line-height: 1.05; font-weight: 700; }
+.wsfilm .art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wsfilm .ink { fill: none; stroke: var(--second); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wsfilm .paper { fill: var(--ground); stroke: var(--second); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wsfilm .hot { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.wsfilm .tag { position: absolute; margin: 0; padding: 6px 22px 8px; border: 4px solid var(--second); border-radius: 40px; background: var(--ground); color: var(--second);
+  font-family: "Shantell Sans", var(--hand); font-size: 32px; font-weight: 700; line-height: 1.2; text-align: center; transform: translate(-50%, 0); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wsfilm { background: #FEFDFB; border-radius: 20px; } }
+:root[data-theme="dark"] .wsfilm { background: #FEFDFB; border-radius: 20px; }
+/*/WSFILM-CSS*/
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- prompts: a button on every frame, and a side panel that shows what Claude follows to make that element ---- */
+.ptool { display: inline-flex; align-items: center; gap: 10px; border: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); color: var(--accent);
+  font: 800 26px/1 var(--bfont); border-radius: 999px; padding: 11px 24px 11px 16px; letter-spacing: 0; }
+.ptool:hover, .ptool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.ptool svg { width: 30px; height: 30px; flex: none; }
+.ctool { display: none; align-items: center; gap: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 26px/1 var(--bfont); border-radius: 999px; padding: 11px 24px 11px 16px; }
+.can-comment .ctool { display: inline-flex; }
+.ctool:hover { border-color: var(--accent); color: var(--accent); }
+.ctool svg { width: 28px; height: 28px; flex: none; }
+.ptool[data-has="false"] { border-style: dashed; background: transparent; color: var(--muted); border-color: var(--line); }
+.pp-back { position: fixed; inset: 0; z-index: 20; background: rgba(20, 16, 12, .28); }
+.pp { position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); box-sizing: border-box; background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -24px 0 60px rgba(20, 16, 12, .14); display: flex; flex-direction: column; gap: 14px; padding: 22px 24px max(22px, env(safe-area-inset-bottom, 0px)); animation: ppin .22s ease-out; }
+@keyframes ppin { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pp { animation: none; } }
+.pp__top { display: flex; align-items: flex-start; gap: 12px; }
+.pp__hand { font: 600 24px/1 var(--hand); color: var(--accent); transform: rotate(-2deg); display: block; margin-bottom: 6px; }
+.pp__top h2 { font-size: 22px; }
+.pp__top > div { flex: 1; min-width: 0; }
+.pp__x { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; width: 34px; height: 34px; font-size: 18px; line-height: 1; flex: none; }
+.pp__x:hover { background: var(--soft); }
+.pp__lead { margin: 0; color: var(--muted); font-size: 14px; }
+.pp__txt { flex: 1; min-height: 180px; width: 100%; box-sizing: border-box; resize: none; background: var(--blush); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+  font: 13.5px/1.65 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); tab-size: 2; }
+.pp__txt:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; background: var(--bg); }
+.pp__foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pp__state { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.pp__note { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+/* ---- newsletter: an email channel drawn as a real newsletter: header, hero, headline + intro, body, product visual, closer, footer ---- */
+.nl { background: #FFFFFF; color: #211C17; font-family: var(--bfont); }
+.nl .ed:empty::before { color: #A39B93; }
+.nl__head { display: flex; align-items: center; gap: 12px; padding: 22px 36px; border-bottom: 1px solid #EFEBE6; }
+.nl__mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 17px; overflow: hidden; flex: none; }
+.nl__mark img { width: 100%; height: 100%; object-fit: cover; }
+.nl__head b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.nl__issue { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A827A; }
+.nl__hero { display: block; width: 100%; aspect-ratio: 1200 / 560; object-fit: cover; background: var(--tint); }
+.board div.nl__hero.ph { outline-offset: -20px; font-size: 20px; display: grid; place-items: center; }
+.nl__in { padding: 38px 44px 8px; }
+.nl__kick { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: var(--tint); border-radius: 999px; padding: 5px 12px; margin-bottom: 16px; }
+.nl__h { font-size: 36px; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; margin: 0 0 16px; text-wrap: balance; }
+.nl__intro { font-size: 19px; line-height: 1.55; color: #4A433C; margin: 0 0 8px; }
+.nl__body { font-size: 16px; line-height: 1.65; color: #2E2823; white-space: pre-wrap; }
+div.nl__body:not(.ed) { white-space: normal; }
+.nl__body h3 { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin: 30px 0 10px; padding-top: 26px; border-top: 1px solid #EFEBE6; }
+.nl__body p { margin: 0 0 14px; }
+.nl__list { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 10px; }
+.nl__list li { display: flex; gap: 14px; align-items: flex-start; background: #FAF7F3; border-radius: 12px; padding: 14px 16px; font-weight: 500; }
+.nl__list li::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; margin-top: 2px; background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.nl .lnk { margin: 6px 0 0; }
+.nl__fig { margin: 30px 44px 0; }
+.nl__img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; border: 1px solid #EFEBE6; background: var(--tint); }
+.board div.nl__img.ph { outline-offset: -20px; font-size: 20px; display: grid; place-items: center; }
+.nl__cap { font-size: 13.5px; color: #7A7269; text-align: center; margin-top: 12px; }
+.nl__close { margin: 34px 44px 40px; background: var(--tint); border-radius: 16px; padding: 28px 30px; }
+.nl__closer { font-size: 17px; line-height: 1.6; font-weight: 500; white-space: pre-wrap; }
+.nl__sig { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.nl__sig i { width: 38px; height: 38px; border-radius: 50%; background: var(--brand); color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; flex: none; }
+.nl__sign { font-weight: 800; font-size: 16px; min-width: 120px; }
+.nl__foot { background: #211C17; color: #B8AFA6; font-size: 12.5px; line-height: 1.6; padding: 26px 44px 30px; text-align: center; }
+.nl__foot b { display: block; color: #FFFFFF; font-size: 15px; margin-bottom: 6px; }
+.nl__foot span { display: block; margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; }
+.chip--on { background: var(--soft); color: var(--muted); border: 1px solid transparent; }
+.chip--on:hover { border-color: var(--line); color: var(--ink); text-decoration: line-through; }
+.pick { display: flex; flex-direction: column; gap: 10px; }
+.pick__hint { color: var(--muted); font-size: 12.5px; }
+.pick__own { background: var(--blush); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.pick__own label { font-weight: 700; font-size: 14px; margin-top: 4px; }
+.pick__own small { color: var(--muted); font-size: 12.5px; }
+</style>
+
+<header class="top">
+  <button type="button" class="btn" id="back" hidden>← Overview</button>
+  <h1 id="ttl">Workstation</h1>
+  <span class="sync" id="sync">Connecting…</span>
+  <button type="button" class="btn" id="toBrief" hidden>Brief</button>
+  <button type="button" class="btn" id="toBoard" hidden>Open the board</button>
+  <div class="zoom" id="zoomg" role="group" aria-label="Zoom" hidden>
+    <button type="button" id="zout" aria-label="Zoom out">−</button>
+    <output id="zval">30%</output>
+    <button type="button" id="zin" aria-label="Zoom in">+</button>
+    <button type="button" id="zfit">Fit</button>
+  </div>
+  <button type="button" class="btn" id="toSetup" hidden>Setup</button>
+  <button type="button" class="btn btn--main" id="newItem" hidden>New item</button>
+</header>
+<div class="demo" id="demo" hidden><span>Demo with sample data. Nothing is saved. Ask Claude to set up a workstation to get your own.</span><button type="button" id="demoSetup">See the setup</button><button type="button" id="demoBoard">See a finished item</button></div>
+<main id="view"><p class="empty">Loading your workstation…</p></main>
+<div class="pp-back" id="ppBack" hidden></div>
+<aside class="pp" id="pp" hidden role="dialog" aria-modal="true" aria-labelledby="ppTitle">
+  <div class="pp__top"><div><span class="pp__hand">how this one is made</span><h2 id="ppTitle">Prompt</h2></div><button type="button" class="pp__x" id="ppX" aria-label="Close">×</button></div>
+  <p class="pp__lead" id="ppLead"></p>
+  <textarea class="pp__txt" id="ppTxt" spellcheck="false" aria-label="Prompt"></textarea>
+  <div class="pp__foot"><button type="button" class="btn btn--main" id="ppRedo">Copy request: redo with this prompt</button><button type="button" class="btn" id="ppCopy">Copy prompt</button><span class="pp__state" id="ppState"></span></div>
+  <p class="pp__note">The prompt belongs to this element, not to one update. Change it and every next update follows your version.</p>
+</aside>
+
+<!--WSFILM-->
+<script>
+/* WSFILM: the welcome animation. Six scenes written for Motion, played here by a small player.
+   Every scene is a pure function of time, so the loop needs no state. Built by film/build_embed.py. */
+(function () {
+  "use strict";
+  var clamp01 = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; };
+  var base = {
+    clamp01: clamp01,
+    seg: function (t, a, b) { return clamp01((t - a) / (b - a)); },
+    lerp: function (a, b, p) { return a + (b - a) * p; },
+    eo: function (x) { return 1 - Math.pow(1 - x, 3); },
+    ei: function (x) { return x * x * x; },
+    eio: function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; },
+    eob: function (x, s) { s = s == null ? 1.4 : s; var y = x - 1; return 1 + (s + 1) * y * y * y + s * y * y; },
+    h: function (html) { var t = document.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; }
+  };
+  var ORDER = ["hello", "brief", "think", "assets", "comment", "polish"], DUR = {"hello": 5, "brief": 4, "think": 3.5, "assets": 5, "comment": 4, "polish": 4.5}, defs = {}, loaded = false;
+  base.scene = function (id, def) { defs[id] = def; };
+  var MODS = [
+function (kit) {
+// The doodle desk. No backdrop (the film is a transparent overlay): only the floor line and the small helpers every scene uses.
+window.W = {
+  // A dotted floor line everyone stands on.
+  floor(cls) {
+    return '<path class="' + cls + '" d="M60 566 Q480 558 960 566 T1860 562" style="fill:none;stroke:var(--faint);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 16"/>';
+  },
+  // Place an svg group: position, uniform scale, rotation, and squash (sx, sy).
+  put(el, x, y, s, r, sx, sy) {
+    const k = (s == null ? 1 : s);
+    el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (r || 0).toFixed(2) + ') scale(' + (k * (sx == null ? 1 : sx)).toFixed(3) + ' ' + (k * (sy == null ? 1 : sy)).toFixed(3) + ')');
+  },
+  // A point on a hop from a to b, h px high at the middle, p from 0 to 1.
+  hop(ax, ay, bx, by, h, p) {
+    return [ax + (bx - ax) * p, ay + (by - ay) * p - h * 4 * p * (1 - p)];
+  },
+  // Pop an html tag in: p from 0 to 1 (already eased), it rises a little as it appears.
+  pop(el, p) {
+    const q = Math.max(0, Math.min(1.2, p));
+    el.style.opacity = Math.max(0, Math.min(1, p * 1.6));
+    el.style.transform = 'translate(-50%, ' + ((1 - Math.min(1, q)) * 18).toFixed(1) + 'px) scale(' + (0.6 + 0.4 * q).toFixed(3) + ')';
+  },
+  // A gentle idle wobble for hand-drawn things: degrees, from t and a seed.
+  wob(t, seed) {
+    return Math.sin(t * 1.7 + seed * 2.1) * 1.2;
+  },
+};
+},
+function (kit) {
+const { seg, eo, ei, eio, eob, lerp, clamp01 } = kit;
+
+Object.assign(W, {
+  // The blob: feet at (0,0). Arms are two thick strokes whose hands a scene moves; eyes, pupils and mouth are their own parts.
+  blob(cls) {
+    const arm = 'style="fill:none;stroke:var(--main);stroke-width:18;stroke-linecap:round"';
+    return '<g class="' + cls + '"><g transform="translate(0 -52)">' +
+      '<path class="' + cls + '-al" ' + arm + '/><path class="' + cls + '-ar" ' + arm + '/>' +
+      '<path d="M-16 28v14M16 28v14" style="fill:none;stroke:var(--main);stroke-width:20;stroke-linecap:round"/>' +
+      '<path d="M-30 30c-6-30 2-62 30-62c28 0 36 30 30 62z" style="fill:var(--main)"/>' +
+      '<circle cx="-18" cy="3" r="3.5" style="fill:var(--blush)"/><circle cx="20" cy="3" r="3.5" style="fill:var(--blush)"/>' +
+      '<g class="' + cls + '-eyes"><circle cx="-9" cy="-10" r="9" style="fill:var(--ground)"/><circle cx="11" cy="-10" r="9" style="fill:var(--ground)"/>' +
+      '<g class="' + cls + '-pup"><circle cx="-8" cy="-10" r="4.5" style="fill:var(--second)"/><circle cx="12" cy="-10" r="4.5" style="fill:var(--second)"/></g></g>' +
+      '<path class="' + cls + '-smile" d="M-2 4q3 5 8 0" style="fill:none;stroke:var(--second);stroke-width:2.5;stroke-linecap:round"/>' +
+      '<ellipse class="' + cls + '-mouth" cx="2" cy="7" rx="4" ry="4.5" style="fill:var(--second)"/>' +
+      '<path d="M-22-30q2-16 16-16q12 0 16 10M-25-27q18 5 37-9" style="fill:none;stroke:var(--second);stroke-width:3.5;stroke-linecap:round"/>' +
+      '<path class="' + cls + '-fing" style="fill:none;stroke:var(--second);stroke-width:3;stroke-linecap:round"/></g></g>';
+  },
+  blobBind(root, cls) {
+    const q = (s) => root.querySelector('.' + cls + '-' + s);
+    return { root: root, al: q('al'), ar: q('ar'), eyes: q('eyes'), pup: q('pup'), smile: q('smile'), mouth: q('mouth'), fing: q('fing') };
+  },
+  // o: x, y (feet), s, r, q (squash: + is taller), lh and rh (hands, in the blob's own units), look [dx, dy], open (mouth, 0 to 1), t (for the blink).
+  blobSet(b, o) {
+    const q = o.q || 0, lh = o.lh || [-48, 30], rh = o.rh || [48, 30], look = o.look || [0, 0], open = o.open || 0;
+    W.put(b.root, o.x, o.y, o.s, o.r || 0, 1 - q * 0.6, 1 + q);
+    const ctl = (sx, h) => [sx + (h[0] - sx) * 0.75, 2 + (h[1] - 2) * 0.2];
+    const arm = (sx, h) => { const c = ctl(sx, h); return 'M' + sx + ' 2 Q' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ' ' + h[0].toFixed(1) + ' ' + h[1].toFixed(1); };
+    const fin = (sx, h) => {
+      const c = ctl(sx, h); let dx = h[0] - c[0], dy = h[1] - c[1]; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; let s = '';
+      for (const k of [-3.5, 3.5]) s += 'M' + (h[0] + dx * 3 - dy * k).toFixed(1) + ' ' + (h[1] + dy * 3 + dx * k).toFixed(1) + 'l' + (dx * 6).toFixed(1) + ' ' + (dy * 6).toFixed(1);
+      return s;
+    };
+    b.al.setAttribute('d', arm(-24, lh)); b.ar.setAttribute('d', arm(24, rh));
+    b.fing.setAttribute('d', fin(-24, lh) + fin(24, rh));
+    const blink = (o.t != null && ((o.t + 0.7) % 2.9 + 2.9) % 2.9 < 0.12) ? 0.12 : 1;
+    b.eyes.setAttribute('transform', 'translate(0 -10) scale(1 ' + blink + ') translate(0 10)');
+    b.pup.setAttribute('transform', 'translate(' + look[0].toFixed(1) + ' ' + look[1].toFixed(1) + ')');
+    b.smile.style.opacity = open < 0.15 ? 1 : 0;
+    b.mouth.style.opacity = open < 0.15 ? 0 : 1;
+    b.mouth.setAttribute('ry', (4.5 * Math.max(0.15, open)).toFixed(2));
+  },
+  // The sparkle: an original four-point star with a small face. The star turns; the face stays level.
+  spark(cls) {
+    return '<g class="' + cls + '"><g class="' + cls + '-star" style="fill:var(--accent)">' + [0, 1, 2, 3, 4, 5, 6, 7].map((k) => '<rect x="-7" y="' + (k % 2 ? -48 : -62) + '" width="14" height="' + (k % 2 ? 48 : 62) + '" rx="7" transform="rotate(' + (k * 45) + ')"/>').join('') + '<circle r="21"/></g>' +
+      '<g class="' + cls + '-face"><circle cx="-10" cy="0" r="4.2" style="fill:var(--second)"/><circle cx="10" cy="0" r="4.2" style="fill:var(--second)"/></g>' +
+      '<path class="' + cls + '-shut" d="M-15 0q5 4 10 0M5 0q5 4 10 0" style="fill:none;stroke:var(--second);stroke-width:2.6;stroke-linecap:round"/></g>';
+  },
+  sparkBind(root, cls) {
+    const q = (s) => root.querySelector('.' + cls + '-' + s);
+    return { root: root, star: q('star'), face: q('face'), shut: q('shut') };
+  },
+  // o: x, y, s, r (the star's turn), sx, sy, awake, look [dx, dy].
+  sparkSet(sp, o) {
+    const look = o.look || [0, 0], awake = o.awake !== false;
+    W.put(sp.root, o.x, o.y, o.s, 0, o.sx, o.sy);
+    sp.star.setAttribute('transform', 'rotate(' + (o.r || 0).toFixed(2) + ')');
+    sp.face.style.opacity = awake ? 1 : 0;
+    sp.shut.style.opacity = awake ? 0 : 1;
+    sp.face.setAttribute('transform', 'translate(' + look[0].toFixed(1) + ' ' + look[1].toFixed(1) + ')');
+  },
+});
+
+kit.scene('hello', {
+  init(kit) {
+    kit.stage.append(kit.h('<div class="ground"><svg class="art hello-art" viewBox="0 0 1920 640">' + W.floor('hello-floor') +
+      '<path class="hello-ticks" d="M1440 150l-16-24M1500 138v-32M1560 150l16-24" style="fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round"/>' +
+      W.spark('hello-spark') +
+      '<g class="hello-bub"><path d="M70 -180 H410 a40 40 0 0 1 40 40 V-80 a40 40 0 0 1 -40 40 H130 L0 0 L70 -40 a40 40 0 0 1 -40 -40 V-140 a40 40 0 0 1 40 -40Z" style="fill:var(--ground);stroke:var(--second);stroke-width:5;stroke-linejoin:round"/></g>' +
+      '<circle class="hello-dot" r="9" style="fill:var(--second)"/><circle class="hello-dot" r="9" style="fill:var(--second)"/><circle class="hello-dot" r="9" style="fill:var(--second)"/>' +
+      W.blob('hello-blob') + '</svg>' +
+      '<div class="words hello-say" style="left:570px;top:182px;width:420px;text-align:center;transform-origin:-30px 148px"><p class="line" style="font-size:54px">New update!</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.hello-blob'), 'hello-blob');
+    this.spark = W.sparkBind(q('.hello-spark'), 'hello-spark');
+    this.ticks = q('.hello-ticks');
+    this.bub = q('.hello-bub');
+    this.say = q('.hello-say');
+    this.dots = Array.from(kit.stage.querySelectorAll('.hello-dot'));
+  },
+  render(t) {
+    // The blob hops in, waves, then talks.
+    const go = eo(seg(t, -0.5, 1.1));
+    const hopA = go < 1 ? Math.abs(Math.sin(go * Math.PI * 3)) : 0;
+    const raise = eo(seg(t, 1.1, 1.45)) * (1 - eio(seg(t, 2.5, 2.9)));
+    const talk = eio(seg(t, 2.6, 3.0)) * (1 - eio(seg(t, 4.2, 4.6)));
+    const say = seg(t, 2.85, 3.0) * (1 - seg(t, 3.6, 3.8));
+    W.blobSet(this.blob, { x: lerp(170, 430, go), y: 560 - hopA * 30, s: 2.8, r: (1 - go) * 4, q: hopA * 0.08 + 0.02 * Math.sin(t * 3),
+      rh: [48 + raise * (-2 + 6 * Math.sin(t * 14)) + talk * 8, 30 - raise * 76 - talk * 42], look: [2, 0], open: say * (0.6 + 0.4 * Math.sin(t * 18)), t: t });
+
+    // The sparkle sleeps, then wakes with a jump and a turn; it gulps each dot of the message.
+    const wake = seg(t, 1.7, 2.4), up = Math.sin(Math.PI * seg(t, 1.7, 2.3));
+    let gulp = 0;
+    for (const k of [4.3, 4.5, 4.7]) gulp += Math.sin(Math.PI * seg(t, k, k + 0.25));
+    W.sparkSet(this.spark, { x: 1500, y: 330 - up * 70 + Math.sin(t * 2.2) * 6, s: lerp(1.3, 1.5, eob(wake, 1.8)) * (1 + 0.12 * gulp) * (1 + 0.03 * Math.sin(t * 2.6)),
+      r: lerp(-18, 90, eob(wake, 1.6)), awake: t > 1.85, look: [-2, 0] });
+    this.ticks.style.opacity = Math.sin(Math.PI * seg(t, 1.75, 2.5));
+
+    // The speech bubble pops from the blob's mouth and folds away once the message is on its way.
+    const pop = eob(seg(t, 2.9, 3.3), 1.6) * (1 - ei(seg(t, 4.4, 4.8)));
+    W.put(this.bub, 540, 330, pop, lerp(-6, 0, clamp01(pop)));
+    this.bub.style.opacity = clamp01(pop * 3);
+    this.say.style.transform = 'scale(' + pop.toFixed(3) + ')';
+    this.say.style.opacity = clamp01(pop * 1.5);
+
+    // Three dots carry the message over in an arc.
+    this.dots.forEach((d, i) => {
+      const p = eio(seg(t, 3.6 + i * 0.2, 4.3 + i * 0.2)), xy = W.hop(990, 220, 1450, 320, 70, p);
+      d.setAttribute('cx', xy[0].toFixed(1));
+      d.setAttribute('cy', xy[1].toFixed(1));
+      d.style.opacity = (p > 0 && p < 1) ? 1 : 0;
+    });
+  },
+});
+},
+function (kit) {
+const { seg, eo, eio, eob, lerp } = kit;
+
+Object.assign(W, {
+  // The things the blob hands over, each drawn around (0,0) in small units; a scene scales them by 3.
+  thing(kind, cls) {
+    const d = {
+      doc: '<rect class="paper" x="-22" y="-29" width="44" height="58" rx="3"/><path class="ink" d="M-15 -18h20M-15 -9h30M-15 -1h30M-15 7h30M-15 15h18"/>',
+      chat: '<path class="paper" d="M-26 -23h52a8 8 0 0 1 8 8v30a8 8 0 0 1 -8 8h-36l-16 9 6 -9h-6a8 8 0 0 1 -8 -8v-30a8 8 0 0 1 8 -8z"/><circle class="ink" cx="-20" cy="-9" r="5"/><path class="ink" d="M-9 -9h32M-24 4h48M-24 12h30"/>',
+      shots: '<rect class="paper" x="-31" y="-33" width="42" height="30" rx="3"/><path class="ink" d="M-27 -7l9 -10 7 7 5 -5 11 8"/><circle class="ink" cx="1" cy="-25" r="2.5"/>' +
+        '<rect class="paper" x="-11" y="3" width="42" height="30" rx="3"/><path class="ink" d="M-7 29l10 -9 8 6 14 -11"/>',
+    };
+    return '<g class="' + cls + '">' + d[kind] + '</g>';
+  },
+});
+
+kit.scene('brief', {
+  init(kit) {
+    kit.stage.append(kit.h('<div class="ground"><svg class="art brief-art" viewBox="0 0 1920 640">' + W.floor('brief-floor') + W.spark('brief-spark') +
+      W.thing('doc', 'brief-doc') + W.thing('chat', 'brief-chat') + W.thing('shots', 'brief-shots') + W.blob('brief-blob') + '</svg>' +
+      '<p class="tag brief-tag" style="left:780px;top:446px">Product brief</p>' +
+      '<p class="tag brief-tag" style="left:1010px;top:150px">Internal update</p>' +
+      '<p class="tag brief-tag" style="left:1240px;top:446px">Screenshots</p></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.brief-blob'), 'brief-blob');
+    this.spark = W.sparkBind(q('.brief-spark'), 'brief-spark');
+    this.things = [q('.brief-doc'), q('.brief-chat'), q('.brief-shots')];
+    this.tags = Array.from(kit.stage.querySelectorAll('.brief-tag'));
+  },
+  render(t, kit) {
+    const T = kit.start + t, X = [780, 1010, 1240];
+    // Each thing hops out of the blob to its place, spinning upright as it lands; its title pops just after.
+    this.things.forEach((g, i) => {
+      const a = 0.45 + i * 0.4, p = seg(t, a, a + 0.6), e = eo(p), xy = W.hop(500, 400, X[i], 320, 150, e);
+      W.put(g, xy[0], xy[1] + Math.sin(T * 1.6 + i) * 4, 3 * eob(p, 1.7), lerp(-50, 0, e) + W.wob(T, i));
+      g.style.opacity = p > 0 ? 1 : 0;
+      W.pop(this.tags[i], eob(seg(t, a + 0.5, a + 0.9), 1.6));
+    });
+
+    // The blob dips, tosses three times, then presents.
+    const dip = Math.sin(Math.PI * seg(t, 0, 0.45));
+    let toss = 0;
+    for (const k of [0.45, 0.85, 1.25]) toss += Math.sin(Math.PI * seg(t, k - 0.05, k + 0.3));
+    const show = eio(seg(t, 1.7, 2.1));
+    W.blobSet(this.blob, { x: 430, y: 560, s: 2.8, q: -0.1 * dip + 0.07 * toss + 0.02 * Math.sin(T * 3),
+      rh: [48 + toss * 6 + show * 10, 30 - toss * 50 - show * 36], look: [2, lerp(2, 0, seg(t, 0.3, 0.6))], open: toss > 0.5 ? 0.5 : 0, t: T });
+
+    // The sparkle leans in to look.
+    W.sparkSet(this.spark, { x: 1500 - 16 * eio(seg(t, 0.5, 1.2)), y: 330 + Math.sin(T * 2.2) * 6, s: 1.5 * (1 + 0.03 * Math.sin(T * 2.6)),
+      r: 6 * Math.sin(t * 1.5), look: [-3, 0] });
+  },
+});
+},
+function (kit) {
+const { seg, eo, ei, eio, lerp, clamp01 } = kit;
+
+Object.assign(W, {
+  // The thinking ring: a dotted orbit with three dots, drawn around (0,0). A scene turns the two groups against each other.
+  orbit(cls) {
+    return '<g class="' + cls + '"><g class="' + cls + '-ring"><circle r="132" style="fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 20"/></g>' +
+      '<g class="' + cls + '-dots"><circle cx="132" cy="0" r="9" style="fill:var(--second)"/><circle cx="-66" cy="114" r="7" style="fill:var(--second)"/><circle cx="-66" cy="-114" r="5" style="fill:var(--second)"/></g></g>';
+  },
+  // o: x, y, a (opacity), T (film time).
+  orbitSet(g, o) {
+    g.style.opacity = o.a;
+    g.setAttribute('transform', 'translate(' + o.x.toFixed(1) + ' ' + o.y.toFixed(1) + ') scale(' + (0.7 + 0.3 * o.a).toFixed(3) + ')');
+    g.children[0].setAttribute('transform', 'rotate(' + (-o.T * 40).toFixed(1) + ')');
+    g.children[1].setAttribute('transform', 'rotate(' + (o.T * 150).toFixed(1) + ')');
+  },
+});
+
+kit.scene('think', {
+  init(kit) {
+    kit.stage.append(kit.h('<div class="ground"><svg class="art think-art" viewBox="0 0 1920 640">' + W.floor('think-floor') + W.orbit('think-orbit') + W.spark('think-spark') +
+      W.thing('doc', 'think-doc') + W.thing('chat', 'think-chat') + W.thing('shots', 'think-shots') + W.blob('think-blob') + '</svg>' +
+      '<p class="tag think-tag" style="left:780px;top:446px">Product brief</p>' +
+      '<p class="tag think-tag" style="left:1010px;top:150px">Internal update</p>' +
+      '<p class="tag think-tag" style="left:1240px;top:446px">Screenshots</p></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.think-blob'), 'think-blob');
+    this.spark = W.sparkBind(q('.think-spark'), 'think-spark');
+    this.orbit = q('.think-orbit');
+    this.things = [q('.think-doc'), q('.think-chat'), q('.think-shots')];
+    this.tags = Array.from(kit.stage.querySelectorAll('.think-tag'));
+  },
+  render(t, kit) {
+    const T = kit.start + t, X = [780, 1010, 1240];
+    // The sparkle slides to its working spot and winds up into a spin that carries into the next scene.
+    const slide = eio(seg(t, 1.9, 2.9)), sx = lerp(1484, 1560, slide), sy = 330 + Math.sin(T * 2.2) * 6;
+    let gulp = 0;
+    for (const k of [1.2, 1.5, 1.8]) gulp += Math.sin(Math.PI * seg(t, k - 0.05, k + 0.25));
+    const busy = eio(seg(t, 1.9, 2.5));
+    W.sparkSet(this.spark, { x: sx, y: sy, s: lerp(1.5, 1.62, busy) * (1 + 0.03 * Math.sin(T * 2.6)), sx: 1 + 0.16 * gulp, sy: 1 - 0.1 * gulp,
+      r: 6 * Math.sin(6) * (1 - seg(t, 0, 0.4)) + 720 * eio(seg(t, 1.9, 3.9)), look: [lerp(-3, 0, busy), lerp(0, -3, busy)] });
+    W.orbitSet(this.orbit, { x: sx, y: sy, a: busy, T: T });
+
+    // Titles fold away; the three things fly over in arcs, shrinking as they are swallowed.
+    this.things.forEach((g, i) => {
+      const a = 0.4 + i * 0.3, p = seg(t, a, a + 0.8), e = ei(p), xy = W.hop(X[i], 320, 1484, 330, 190 - i * 30, e);
+      W.put(g, xy[0], xy[1] + (1 - p) * Math.sin(T * 1.6 + i) * 4, lerp(3, 0.5, e), 300 * e + W.wob(T, i) * (1 - p));
+      g.style.opacity = p < 1 ? 1 : 0;
+      W.pop(this.tags[i], 1 - seg(t, 0, 0.3));
+    });
+
+    // The blob gives them a push, watches, then hops back to the left to make room for the board.
+    const push = Math.sin(Math.PI * seg(t, 0.05, 0.55)), rest = eio(seg(t, 0.6, 1.0));
+    const go = eio(seg(t, 1.9, 3.0)), hopA = (go > 0 && go < 1) ? Math.abs(Math.sin(go * Math.PI * 2)) : 0;
+    W.blobSet(this.blob, { x: lerp(430, 170, go), y: 560 - hopA * 34, s: 2.8, r: -4 * Math.sin(Math.PI * go), q: 0.06 * push + hopA * 0.08 + 0.02 * Math.sin(T * 3),
+      rh: [lerp(58, 48, rest) + push * 6, lerp(-6, 30, rest) - push * 34], look: [3, -1], open: clamp01(gulp) > 0.5 ? 0.6 : 0, t: T });
+  },
+});
+},
+function (kit) {
+const { seg, eo, eio, eob, lerp } = kit;
+
+Object.assign(W, {
+  // Where the six assets sit on the board.
+  BOARD: { kinds: ['page', 'post', 'mail', 'slide', 'visual', 'anim'], x: [400, 610, 820, 1030, 1240, 1450], y: 345 },
+  // One asset, drawn around (0,0) in small units. Post, slide and visual each hold an old detail and its improved one (hidden until the last scene).
+  asset(kind, cls) {
+    const d = {
+      page: '<rect class="paper" x="-20" y="-26" width="40" height="52" rx="3"/><path class="ink" d="M-14 -17h18M-14 -10h28M-14 18h20"/><rect class="ink" x="-14" y="-4" width="28" height="16" rx="1"/>',
+      post: '<rect class="paper" x="-20" y="-26" width="40" height="52" rx="3"/><circle class="ink" cx="-12" cy="-16" r="4"/><path class="ink" d="M-5 -16h18"/>' +
+        '<path class="ink ' + cls + '-old" d="M-14 -6h28"/><path class="hot ' + cls + '-new" d="M-14 -6h16" style="opacity:0"/><rect class="ink" x="-14" y="0" width="28" height="18" rx="1"/>',
+      mail: '<rect class="paper" x="-22" y="-16" width="44" height="32" rx="3"/><path class="ink" d="M-22 -13l22 16 22 -16"/>',
+      slide: '<rect class="paper" x="-25" y="-16" width="50" height="32" rx="3"/><path class="ink ' + cls + '-old" d="M-19 -7h14"/><path class="hot ' + cls + '-new" d="M-19 -7h20" style="opacity:0"/>' +
+        '<path class="ink" d="M-19 0h12M-19 7h14"/><rect class="ink" x="4" y="-2" width="16" height="13" rx="1"/>',
+      visual: '<rect class="paper" x="-18" y="-18" width="36" height="36" rx="3"/><path class="ink" d="M-14 12l9 -11 7 7 5 -5 11 9"/>' +
+        '<circle class="ink ' + cls + '-old" cx="8" cy="-9" r="2.5"/><circle class="hot ' + cls + '-new" cx="7" cy="-8" r="4.5" style="opacity:0"/>',
+      anim: '<rect class="paper" x="-23" y="-16" width="46" height="32" rx="3"/><path d="M-5 -8v16l13 -8z" style="fill:var(--accent);stroke:var(--second);stroke-width:1.6;stroke-linejoin:round"/>',
+    };
+    return '<g class="' + cls + '">' + d[kind] + '</g>';
+  },
+  boardMarkup(pre) {
+    return W.BOARD.kinds.map((k, i) => W.asset(k, pre + '-a' + i)).join('');
+  },
+  boardBind(stage, pre) {
+    return W.BOARD.kinds.map((k, i) => stage.querySelector('.' + pre + '-a' + i));
+  },
+  // The board at rest: each asset floats a little. Returns nothing; a scene may re-place one asset afterwards.
+  boardIdle(list, T) {
+    list.forEach((g, i) => W.put(g, W.BOARD.x[i], W.BOARD.y + Math.sin(T * 1.6 + i) * 3, 3, W.wob(T, i) * 0.6));
+  },
+});
+
+kit.scene('assets', {
+  init(kit) {
+    const tag = 'style="top:140px;font-size:28px;padding:4px 14px 6px;border-width:3px;left:';
+    kit.stage.append(kit.h('<div class="ground"><svg class="art assets-art" viewBox="0 0 1920 640">' + W.floor('assets-floor') + W.orbit('assets-orbit') +
+      W.BOARD.x.map((x) => '<path class="assets-burst" transform="translate(' + x + ' 345)" d="M-84 66l-16 12M84 66l16 12M-92 -70l-16 -12M92 -70l16 -12" style="fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round"/>').join('') +
+      W.boardMarkup('assets') + W.spark('assets-spark') + W.blob('assets-blob') + '</svg>' +
+      '<p class="tag assets-tag" ' + tag + '400px">Changelog</p>' +
+      '<p class="tag assets-tag" ' + tag + '610px">LinkedIn</p>' +
+      '<p class="tag assets-tag" ' + tag + '820px">Newsletter</p>' +
+      '<p class="tag assets-tag" ' + tag + '1030px">Slide</p>' +
+      '<p class="tag assets-tag" ' + tag + '1240px">Visual</p>' +
+      '<p class="tag assets-tag" ' + tag + '1450px">Animation</p></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.assets-blob'), 'assets-blob');
+    this.spark = W.sparkBind(q('.assets-spark'), 'assets-spark');
+    this.orbit = q('.assets-orbit');
+    this.cards = W.boardBind(kit.stage, 'assets');
+    this.tags = Array.from(kit.stage.querySelectorAll('.assets-tag'));
+    this.bursts = Array.from(kit.stage.querySelectorAll('.assets-burst'));
+  },
+  render(t, kit) {
+    const T = kit.start + t, B = W.BOARD;
+    const sx = lerp(1560, 1680, eio(seg(t, 0, 0.5))), sy = 330 + Math.sin(T * 2.2) * 6;
+    // Each asset shoots out of the sparkle in a high arc, tumbles upright and lands with a little squash; its title pops as it lands.
+    let puff = 0;
+    this.cards.forEach((g, i) => {
+      const a = 0.5 + i * 0.33, p = seg(t, a, a + 0.75), e = eo(p), land = seg(t, a + 0.75, a + 1.2);
+      puff += Math.sin(Math.PI * seg(t, a - 0.08, a + 0.2));
+      const xy = W.hop(sx, sy, B.x[i], B.y, 170 + i * 12, e), settle = Math.sin(land * Math.PI * 3) * (1 - land), sq = Math.sin(Math.PI * land);
+      W.put(g, xy[0], xy[1] + p * Math.sin(T * 1.6 + i) * 3, 3 * eob(p, 1.5), lerp(-170, 0, e) + 7 * settle + W.wob(T, i) * 0.6 * p, 1 + 0.08 * sq, 1 - 0.1 * sq);
+      g.style.opacity = p > 0 ? 1 : 0;
+      W.pop(this.tags[i], eob(seg(t, a + 0.65, a + 1.05), 1.6));
+      this.bursts[i].style.opacity = Math.sin(Math.PI * seg(t, a + 0.7, a + 1.1));
+    });
+
+    // The sparkle finishes its spin, then puffs with every asset it sends out.
+    W.sparkSet(this.spark, { x: sx, y: sy, s: lerp(1.62, 1.5, eio(seg(t, 2.9, 3.4))) * (1 + 0.03 * Math.sin(T * 2.6)), sx: 1 + 0.14 * puff, sy: 1 - 0.08 * puff,
+      r: 720 * eio(seg(t + 3.5, 1.9, 3.9)), look: [-3, 0] });
+    W.orbitSet(this.orbit, { x: sx, y: sy, a: 1 - seg(t, 0, 0.4), T: T });
+
+    // The blob watches the board fill, then jumps for joy.
+    const cheer = eio(seg(t, 3.1, 3.4)) * (1 - eio(seg(t, 4.2, 4.6)));
+    const crouch = Math.sin(Math.PI * seg(t, 3.1, 3.35)), up = Math.sin(Math.PI * seg(t, 3.35, 3.95));
+    W.blobSet(this.blob, { x: 170, y: 560 - up * 80, s: 2.8, q: -0.1 * crouch + 0.1 * up + 0.02 * Math.sin(T * 3),
+      lh: [-48 + cheer * 18, 30 - cheer * 76], rh: [48 - cheer * 18, 30 - cheer * 76], look: [3, lerp(-1, -3, cheer)], open: cheer > 0.5 ? 0.9 : 0, t: T });
+  },
+});
+},
+function (kit) {
+const { seg, eo, eob, lerp } = kit;
+
+Object.assign(W, {
+  // Which assets get a comment (index on the board), and where on each the comment sits.
+  NOTES: [{ i: 4, dx: 56, dy: -56 }, { i: 3, dx: 76, dy: -50 }, { i: 1, dx: 62, dy: -80 }],
+  // A small comment bubble in the blob's own blue, drawn around (0,0) in small units.
+  note(cls) {
+    const dot = (x) => '<circle cx="' + x + '" cy="-0.5" r="1.3" style="fill:var(--second)"/>';
+    return '<g class="' + cls + '"><path d="M-4 6l-3 7 9 -7" style="fill:var(--main);stroke:var(--second);stroke-width:1.6;stroke-linejoin:round"/>' +
+      '<rect x="-12" y="-8" width="24" height="15" rx="7.5" style="fill:var(--main);stroke:var(--second);stroke-width:1.6"/>' + dot(-5) + dot(0) + dot(5) + '</g>';
+  },
+  // Where a comment rests at film time T: it floats with its asset.
+  notePos(n, T) {
+    return [W.BOARD.x[n.i] + n.dx, W.BOARD.y + n.dy + Math.sin(T * 1.6 + n.i) * 3];
+  },
+});
+
+kit.scene('comment', {
+  init(kit) {
+    const tag = 'style="top:140px;font-size:28px;padding:4px 14px 6px;border-width:3px;left:';
+    kit.stage.append(kit.h('<div class="ground"><svg class="art comment-art" viewBox="0 0 1920 640">' + W.floor('comment-floor') +
+      W.boardMarkup('comment') + W.spark('comment-spark') + W.blob('comment-blob') +
+      W.note('comment-n0') + W.note('comment-n1') + W.note('comment-n2') + '</svg>' +
+      '<p class="tag comment-tag" ' + tag + '400px">Changelog</p>' +
+      '<p class="tag comment-tag" ' + tag + '610px">LinkedIn</p>' +
+      '<p class="tag comment-tag" ' + tag + '820px">Newsletter</p>' +
+      '<p class="tag comment-tag" ' + tag + '1030px">Slide</p>' +
+      '<p class="tag comment-tag" ' + tag + '1240px">Visual</p>' +
+      '<p class="tag comment-tag" ' + tag + '1450px">Animation</p></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.comment-blob'), 'comment-blob');
+    this.spark = W.sparkBind(q('.comment-spark'), 'comment-spark');
+    this.cards = W.boardBind(kit.stage, 'comment');
+    this.notes = [q('.comment-n0'), q('.comment-n1'), q('.comment-n2')];
+    this.tags = Array.from(kit.stage.querySelectorAll('.comment-tag'));
+  },
+  render(t, kit) {
+    const T = kit.start + t, B = W.BOARD;
+    W.boardIdle(this.cards, T);
+    this.tags.forEach((el) => W.pop(el, 1));
+
+    // Three comments are tossed in long arcs; each lands on its asset, which wiggles as it is hit.
+    let toss = 0;
+    W.NOTES.forEach((n, k) => {
+      const a = 0.4 + k * 0.6, p = seg(t, a, a + 0.7), e = eo(p), land = seg(t, a + 0.7, a + 1.2);
+      const to = W.notePos(n, T), xy = W.hop(310, 400, to[0], to[1], 230 - k * 30, e);
+      toss += Math.sin(Math.PI * seg(t, a - 0.1, a + 0.3));
+      W.put(this.notes[k], xy[0], xy[1], 3 * eob(p, 1.8), lerp(-200, 0, e) + 10 * Math.sin(land * Math.PI * 3) * (1 - land));
+      this.notes[k].style.opacity = p > 0 ? 1 : 0;
+      const wig = Math.sin(land * Math.PI * 4) * (1 - land) * 5;
+      W.put(this.cards[n.i], B.x[n.i], B.y + Math.sin(T * 1.6 + n.i) * 3 + Math.sin(Math.PI * land) * 8, 3, W.wob(T, n.i) * 0.6 + wig);
+    });
+
+    // The blob talks while it tosses, with a little hop each time.
+    W.blobSet(this.blob, { x: 170, y: 560 - toss * 14, s: 2.8, q: 0.07 * toss + 0.02 * Math.sin(T * 3),
+      rh: [48 + toss * 8, 30 - toss * 60], look: [3, -1], open: toss > 0.4 ? 0.7 : 0, t: T });
+
+    // The sparkle notices the comments: a small jump, a tilt, two nods.
+    const notice = seg(t, 2.3, 2.9);
+    const nod = Math.sin(Math.PI * seg(t, 3.0, 3.3)) + Math.sin(Math.PI * seg(t, 3.3, 3.6));
+    W.sparkSet(this.spark, { x: 1680, y: 330 + Math.sin(T * 2.2) * 6 - 40 * Math.sin(Math.PI * notice), s: 1.5 * (1 + 0.03 * Math.sin(T * 2.6)), sx: 1 + 0.06 * nod, sy: 1 - 0.1 * nod,
+      r: 8 * Math.sin(Math.PI * 2 * notice), look: [-3, 1] });
+  },
+});
+},
+function (kit) {
+const { seg, ei, eio, eob, lerp } = kit;
+
+kit.scene('polish', {
+  init(kit) {
+    const tag = 'style="top:140px;font-size:28px;padding:4px 14px 6px;border-width:3px;left:';
+    const N = W.NOTES, B = W.BOARD;
+    kit.stage.append(kit.h('<div class="ground"><svg class="art polish-art" viewBox="0 0 1920 640">' + W.floor('polish-floor') +
+      N.map((n) => '<path class="polish-burst" transform="translate(' + B.x[n.i] + ' ' + B.y + ')" d="M-88 -58l-20 -8M-80 -84l-14 -18M-96 -30l-20 2" style="fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round"/>').join('') +
+      W.boardMarkup('polish') + W.note('polish-n0') + W.note('polish-n1') + W.note('polish-n2') +
+      '<path class="hot polish-tk" d="M-6 0l5 5 9 -11"/><path class="hot polish-tk" d="M-6 0l5 5 9 -11"/><path class="hot polish-tk" d="M-6 0l5 5 9 -11"/>' +
+      W.spark('polish-spark') + W.blob('polish-blob') + '</svg>' +
+      '<p class="tag polish-tag" ' + tag + '400px">Changelog</p>' +
+      '<p class="tag polish-tag" ' + tag + '610px">LinkedIn</p>' +
+      '<p class="tag polish-tag" ' + tag + '820px">Newsletter</p>' +
+      '<p class="tag polish-tag" ' + tag + '1030px">Slide</p>' +
+      '<p class="tag polish-tag" ' + tag + '1240px">Visual</p>' +
+      '<p class="tag polish-tag" ' + tag + '1450px">Animation</p></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.blob = W.blobBind(q('.polish-blob'), 'polish-blob');
+    this.spark = W.sparkBind(q('.polish-spark'), 'polish-spark');
+    this.cards = W.boardBind(kit.stage, 'polish');
+    this.notes = [q('.polish-n0'), q('.polish-n1'), q('.polish-n2')];
+    this.ticks = Array.from(kit.stage.querySelectorAll('.polish-tk'));
+    this.bursts = Array.from(kit.stage.querySelectorAll('.polish-burst'));
+    this.olds = N.map((n) => q('.polish-a' + n.i + '-old'));
+    this.news = N.map((n) => q('.polish-a' + n.i + '-new'));
+    this.tags = Array.from(kit.stage.querySelectorAll('.polish-tag'));
+  },
+  render(t, kit) {
+    const T = kit.start + t, B = W.BOARD, N = W.NOTES, wk = [0.8, 1.7, 2.75];
+    W.boardIdle(this.cards, T);
+    this.tags.forEach((el) => W.pop(el, 1));
+
+    // The sparkle shrinks, ducks under each commented asset in turn, then comes home. A quarter turn on every move.
+    const P = [[1680, 330], [B.x[N[0].i], 505], [B.x[N[1].i], 505], [B.x[N[2].i], 505], [1680, 330]];
+    const M = [[0.2, 0.8], [1.25, 1.7], [2.15, 2.75], [3.2, 4.0]];
+    let x = P[0][0], y = P[0][1], turn = 0;
+    M.forEach((m, k) => {
+      const e = eio(seg(t, m[0], m[1]));
+      x += (P[k + 1][0] - P[k][0]) * e; y += (P[k + 1][1] - P[k][1]) * e; turn += 90 * e;
+    });
+    const small = eio(seg(t, 0.2, 0.8)) * (1 - eio(seg(t, 3.2, 4.0)));
+
+    // At each stop: the old detail fades, the improved one appears in orange, the comment turns into a tick, the asset gives a happy wiggle.
+    let puff = 0;
+    N.forEach((n, k) => {
+      const w = seg(t, wk[k], wk[k] + 0.45), to = W.notePos(n, T);
+      puff += Math.sin(Math.PI * w);
+      this.olds[k].style.opacity = 1 - seg(t, wk[k], wk[k] + 0.2);
+      this.news[k].style.opacity = seg(t, wk[k] + 0.15, wk[k] + 0.4);
+      W.put(this.notes[k], to[0], to[1], 3 * (1 - ei(seg(t, wk[k] + 0.1, wk[k] + 0.35))), 0);
+      W.put(this.ticks[k], to[0], to[1], 3 * eob(seg(t, wk[k] + 0.25, wk[k] + 0.6), 1.8), 0);
+      this.bursts[k].style.opacity = Math.sin(Math.PI * w);
+      W.put(this.cards[n.i], B.x[n.i], B.y + Math.sin(T * 1.6 + n.i) * 3 - Math.sin(Math.PI * w) * 10, 3, W.wob(T, n.i) * 0.6 + Math.sin(w * Math.PI * 4) * (1 - w) * 5);
+    });
+
+    W.sparkSet(this.spark, { x: x, y: y + Math.sin(T * 2.2) * 6 * (1 - small), s: lerp(1.5, 0.9, small) * (1 + 0.03 * Math.sin(T * 2.6)), sx: 1 + 0.14 * puff, sy: 1 - 0.1 * puff,
+      r: turn + 180 * eob(seg(t, 4.0, 4.4), 1.4), look: [lerp(-3, 0, small), lerp(1, -3, small)] });
+
+    // The blob follows along, then jumps with both arms up and stays proud.
+    const cheer = eio(seg(t, 3.6, 3.9));
+    const crouch = Math.sin(Math.PI * seg(t, 3.6, 3.85)), up = Math.sin(Math.PI * seg(t, 3.85, 4.4));
+    W.blobSet(this.blob, { x: 170, y: 560 - up * 80, s: 2.8, q: -0.1 * crouch + 0.1 * up + 0.02 * Math.sin(T * 3),
+      lh: [-48 + cheer * 18, 30 - cheer * 76], rh: [48 - cheer * 18, 30 - cheer * 76], look: [3, lerp(-1, 2, small)], open: cheer > 0.5 ? 0.9 : 0, t: T });
+  },
+});
+}
+  ];
+  function load() { if (loaded) return; loaded = true; MODS.forEach(function (m) { m(base); }); }
+  window.WSFILM = { mount: function (host) {
+    var stage = document.createElement("div"), scenes = [], at = 0;
+    stage.className = "wsfilm-stage"; host.appendChild(stage);
+    host.setAttribute("role", "img");
+    host.setAttribute("aria-label", "Animation: you tell Claude about an update and hand over a brief and screenshots. Claude prepares every asset on one board. You comment, and Claude makes the small changes.");
+    try {
+      load();
+      ORDER.forEach(function (id) {
+        var root = document.createElement("div"), k = Object.create(base);
+        root.className = "wsfilm-scene"; stage.appendChild(root);
+        k.stage = root; k.start = at; k.dur = DUR[id];
+        defs[id].init(k);
+        scenes.push({ def: defs[id], kit: k, root: root, start: at, dur: DUR[id] });
+        at += DUR[id];
+      });
+    } catch (e) { host.hidden = true; return; }
+    var total = at;
+    function fit() { stage.style.transform = "scale(" + (host.clientWidth / 1920) + ")"; }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(host); else window.addEventListener("resize", fit);
+    function draw(T) {
+      scenes.forEach(function (s) {
+        var on = T >= s.start && T < s.start + s.dur;
+        s.root.style.display = on ? "" : "none";
+        if (on) s.def.render(T - s.start, s.kit);
+      });
+    }
+    try { draw(0); } catch (e) { host.hidden = true; return; }
+    // People who asked for less motion get one still frame: the finished board.
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(16.5); return; }
+    var t0 = null, seen = false;
+    function tick(now) {
+      if (host.isConnected) seen = true; else if (seen) return;   // stop for good once the welcome screen is gone
+      if (t0 == null) t0 = now;
+      try { draw(((now - t0) / 1000) % total); } catch (e) { host.hidden = true; return; }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  } };
+})();
+</script>
+<!--/WSFILM-->
+<script>
+(function () {
+  "use strict";
+  // The welcome screen a new owner sees before the setup. Change the words here; leave photo empty for none.
+  var WELCOME = { hand: "hey, welcome!", title: "Product Updates Assets.", accent: "Your starting point.",
+    text: "Prepare every product update once and see it for every channel side by side: website, LinkedIn, newsletter, slide. You set it up in about five minutes. After that each update starts with a short brief, Claude prepares the rest, and nothing goes out without you.",
+    author: "", role: "", photo: "" };
+  var SETUP_SKILL = "workstation-setup", ITEM_SKILL = "workstation-item";   // the skills' names, put into every copied request. Change them if you rename the skills.
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $("view");
+  var db = null, canEdit = false, demo = false, dlNS = null;
+  var cfg = null, cfgLoaded = false, items = {}, itemsLoaded = false, stale = false;
+
+  /* ============ what the page knows out of the box ============ */
+  // Element kinds. A channel is an element that goes out and sits on the checklist; an extra only lives on the board.
+  // To add a kind of your own: add a line here and a build function in BUILD below. See references/elements.md.
+  var KINDS = {
+    article: { label: "Article or page", channel: true },
+    post:    { label: "Social post",     channel: true },
+    email:   { label: "Email",           channel: true },
+    slide:   { label: "Slide",           channel: true, late: true },
+    other:   { label: "Plain text",      channel: true },
+    image:   { label: "Extra visual",    late: true },
+    video:   { label: "Video",           late: true },
+    note:    { label: "Notes",           late: true },
+    link:    { label: "Link",            late: true }
+  };
+  var STAT = { todo: "To do", draft: "Draft", pushed: "Draft pushed", out: "Out" };
+  var CHANNEL_IDEAS = [["article", "Website page"], ["post", "LinkedIn"], ["post", "X"], ["email", "Newsletter"], ["email", "Customer email"], ["slide", "Slide for the deck"], ["other", "Slack announcement"], ["other", "Release notes"]];
+  var OUTPUT_IDEAS = [["post", "LinkedIn post"], ["email", "Newsletter"], ["article", "Product updates page"], ["image", "Concept for a product animation"], ["slide", "Slide for the deck"], ["other", "Slack announcement"], ["image", "Square visual (1:1)"]];
+  var EXTRA_IDEAS = [["image", "Square visual (1:1)"], ["image", "Story visual (9:16)"], ["video", "Video"], ["note", "Notes"], ["note", "Talking points"], ["link", "Link"]];
+  function Q(id, q, hint) { return { id: id, q: q, hint: hint || "" }; }
+  var COMMON_Q = [Q("show", "What should the picture show?", "The one screen, photo or moment that explains it."), Q("proof", "Any number, quote or example?", "Optional, but it makes every channel stronger."), Q("avoid", "Anything we must not say or show?", "Internal names, customer data, promises.")];
+  var PRESETS = {
+    update: { label: "Product updates", sub: "Features, improvements, fixes", name: "Product update workstation", item: "product update", labels: ["New", "Improvement", "Fix"],
+      channels: [["article", "Product updates page"], ["post", "LinkedIn"], ["email", "Customer newsletter"], ["slide", "Slide for the deck"]],
+      brief: [Q("what", "What changed, in one sentence?", "Say it the way you would tell a customer."), Q("who", "Who is it for?", "Which users, which plan, which team."), Q("why", "What problem does it solve for them?", "What was slow, hard or impossible before."), Q("how", "How does it work?", "The steps, or what they see on screen."), Q("when", "When is it live, and for whom?", "A date, or 'not sure yet'.")],
+      example: { what: "You can now save a reply once and reuse it in any conversation.", who: "Support agents on every plan.", why: "They typed the same five answers dozens of times a day, each time slightly differently.", how: "Write a reply, click Save as reply, give it a name. In any conversation type / and pick it. You can still edit before sending.", when: "Live for everyone from Monday.", show: "The reply box with the / menu open and three saved replies.", proof: "In the pilot, teams answered repeat questions about 40 percent faster.", avoid: "Do not call it macros. No customer names in the screenshot." } },
+    blog: { label: "Blog posts", sub: "Articles and thought pieces", name: "Blog workstation", item: "blog post", labels: [],
+      channels: [["article", "Blog"], ["post", "LinkedIn"], ["email", "Newsletter"]],
+      brief: [Q("what", "What is the one point of this post?", "One sentence a reader would repeat to a colleague."), Q("who", "Who should read it?", ""), Q("why", "Why now?", "What happened that makes this worth reading today."), Q("how", "What are the three or four things it covers?", "Rough bullets are fine."), Q("when", "When should it go out?", "")],
+      example: { what: "Most onboarding emails fail because they explain the product instead of the first win.", who: "Founders and product marketers at small software companies.", why: "We rewrote ours last month and activation went up.", how: "What we had. What we changed. The three emails we send now. What we would still improve.", when: "Next Tuesday.", show: "Before and after of the first email, side by side.", proof: "Activation in week one went from 31 to 44 percent.", avoid: "No competitor names." } },
+    event: { label: "Events", sub: "Webinars, meetups, launches", name: "Event workstation", item: "event", labels: ["Online", "In person"],
+      channels: [["article", "Event page"], ["post", "LinkedIn"], ["email", "Invitation email"], ["slide", "Announcement slide"]],
+      brief: [Q("what", "What is the event, in one sentence?", ""), Q("who", "Who is it for?", ""), Q("why", "Why should they come?", "What they walk away with."), Q("how", "What is the programme?", "Times, speakers, format."), Q("when", "When and where, and how do they sign up?", "")],
+      example: { what: "A 45 minute live session on planning a product launch with a small team.", who: "Marketing leads at companies under 50 people.", why: "They leave with a launch checklist they can use the same week.", how: "15 minutes talk, 20 minutes live teardown of two real launches, 10 minutes questions.", when: "Thursday 12 March, 16:00 CET, online. Sign up on the event page.", show: "The two speakers and the title of the session.", proof: "Last session had 180 sign-ups and a 4.7 rating.", avoid: "Do not promise a recording yet." } },
+    job: { label: "Job openings", sub: "Roles you are hiring for", name: "Hiring workstation", item: "job opening", labels: ["Full-time", "Part-time", "Internship"],
+      channels: [["article", "Careers page"], ["post", "LinkedIn"], ["other", "Slack announcement"]],
+      brief: [Q("what", "Which role, in one sentence?", ""), Q("who", "Who are you looking for?", "Experience, skills, what kind of person."), Q("why", "Why is this role open now, and why is it a good job?", ""), Q("how", "What will they do in the first six months?", ""), Q("when", "Start date, location, salary range?", "")],
+      example: { what: "A customer success manager for our 40 largest customers.", who: "Three or more years in customer success at a software company, comfortable with data.", why: "The team doubled its customers this year. You get your own book from day one.", how: "Take over 40 accounts, run quarterly reviews, build the playbook for renewals.", when: "As soon as possible, Amsterdam, hybrid, range in the listing.", show: "The team at work, not a stock photo.", proof: "Quote from someone on the team.", avoid: "No 'rockstar', no 'family'." } },
+    story: { label: "Customer stories", sub: "Cases and testimonials", name: "Customer story workstation", item: "customer story", labels: [],
+      channels: [["article", "Customer stories page"], ["post", "LinkedIn"], ["slide", "Sales deck slide"], ["email", "Newsletter"]],
+      brief: [Q("what", "Who is the customer and what did they achieve?", "One sentence."), Q("who", "Who at the customer is the story about?", "Name, role, and whether they approved being named."), Q("why", "What was the problem before?", ""), Q("how", "What did they do, and what changed?", ""), Q("when", "Is the story approved, and by when should it go out?", "")],
+      example: { what: "A 12 person webshop team cut their response time from a day to an hour.", who: "The head of support. Approved by email last week.", why: "Peak season tripled the questions and the team could not keep up.", how: "They started with the ten most asked questions, then added order status. Two people now handle what took five.", when: "Approved. Out before the end of the month.", show: "The head of support at her desk, plus the before and after number.", proof: "Response time from 26 hours to 55 minutes.", avoid: "No revenue figures." } },
+    other: { label: "Something else", sub: "Describe it yourself", name: "", item: "", labels: [], channels: [],
+      brief: [Q("what", "What is it, in one sentence?", ""), Q("who", "Who is it for?", ""), Q("why", "Why does it matter to them?", ""), Q("how", "What are the details?", ""), Q("when", "When should it go out?", "")], example: null }
+  };
+  function briefQs() { var q = cfg && Array.isArray(cfg.brief) && cfg.brief.length ? cfg.brief : (PRESETS[(cfg && cfg.preset) || "other"] || PRESETS.other).brief.concat(COMMON_Q); return q.filter(function (x) { return x && x.id && x.q; }); }
+
+  /* ============ small helpers ============ */
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function setSync(t) { $("sync").textContent = t; }
+  function slug(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); }
+  function okPath(p) { return /^[\w.\-\/]+$/.test(p || "") || (demo && /^data:image\/svg\+xml,/.test(p || "")); }
+  function editing() { var a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+  function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function merge(a, b) { var o = Object.assign({}, a); Object.keys(b).forEach(function (k) { o[k] = isObj(b[k]) && isObj(o[k]) ? merge(o[k], b[k]) : b[k]; }); return o; }
+  function one(k, v) { var o = {}; o[k] = v; return o; }
+  function copyText(text, btn, host) {
+    var label = btn.textContent;
+    var done = function (ok) {
+      btn.textContent = ok ? "Copied. Paste it in your chat with Claude" : "Copy it from the box below";
+      if (!ok && host && !host.querySelector(".fallback")) { var ta = el("textarea", "fallback"); ta.readOnly = true; ta.value = text; host.appendChild(ta); ta.focus(); ta.select(); }
+      setTimeout(function () { btn.textContent = label; }, 3500);
+    };
+    try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  }
+  var fontsLoaded = {};
+  function brand() { return (cfg && cfg.brand) || {}; }
+  function applyBrand() {
+    var b = brand(), a = b.accent, root = document.documentElement.style;
+    if (/^#[0-9a-f]{6}$/i.test(a || "")) {
+      root.setProperty("--brand", a);
+    }
+    var fs = Array.isArray(b.fonts) ? b.fonts.filter(function (f) { return f && okPath(f.file); }) : [];
+    fs.forEach(function (f) {
+      if (fontsLoaded[f.file]) return; fontsLoaded[f.file] = 1;
+      try { new FontFace("Brand", "url(" + f.file + ")", { weight: String(f.weight || 400) }).load().then(function (x) { document.fonts.add(x); }, function () {}); } catch (e) {}
+    });
+    if (fs.length) root.setProperty("--bfont", '"Brand", "Work Sans", ui-rounded, system-ui, sans-serif');
+  }
+  function elementsOf(key) { return (cfg && Array.isArray(cfg[key]) ? cfg[key] : []).filter(function (c) { return c && c.id && c.name && KINDS[c.kind]; }); }
+  function channels() { return elementsOf("channels"); }
+  function extras() { return elementsOf("extras"); }
+  function labels() { return cfg && Array.isArray(cfg.labels) ? cfg.labels.filter(Boolean) : []; }
+  function itemWord() { return (cfg && cfg.itemName) || "item"; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* ============ saving ============ */
+  // Only changed fields are sent, and the database merges nested objects, so an edit here never wipes what Claude wrote elsewhere in the same document.
+  var cfgTimer = null, cfgPending = null, cfgExists = false, itemTimers = {};
+  function saveCfg(patch) {
+    if (!db || !canEdit) return;
+    cfg = merge(Object.assign({ status: "setup" }, cfg), patch);
+    cfgPending = merge(cfgPending || {}, patch);
+    clearTimeout(cfgTimer); setSync("Saving…");
+    cfgTimer = setTimeout(function () {
+      var p = cfgPending, ref = db.doc("config/main"); cfgPending = null;
+      (cfgExists ? ref.update(p) : ref.set(Object.assign({ status: "setup", kind: "workstation" }, p)))
+        .then(function () { cfgExists = true; setSync(demo ? "Demo" : "Saved"); }, function () { cfgPending = merge(p, cfgPending || {}); setSync("Not saved. Check your connection."); });
+    }, 500);
+  }
+  function saveItem(id, patch) {
+    if (!db || !canEdit) return;
+    items[id] = merge(items[id] || {}, patch);
+    var pending = itemTimers[id] || { patch: {} };
+    pending.patch = merge(pending.patch, patch); clearTimeout(pending.t); setSync("Saving…");
+    pending.t = setTimeout(function () {
+      var p = pending.patch; delete itemTimers[id];
+      db.collection("items").doc(id).update(p).then(function () { setSync(demo ? "Demo" : "Saved"); }, function () { setSync("Not saved. Check your connection."); });
+    }, 500);
+    itemTimers[id] = pending;
+  }
+  function saveChan(id, chId, patch) { saveItem(id, { channels: one(chId, patch) }); }
+  function saveExtra(id, xId, patch) { saveItem(id, { extras: one(xId, patch) }); }
+
+  /* ============ status: one state per channel, everything else is derived ============ */
+  function chanState(it, ch) {
+    var c = (it.channels || {})[ch.id] || {};
+    if (c.status === "out" || c.status === "pushed") return c.status;
+    var has = ch.kind === "article" ? (it.story || it.summary) : (c.text || c.subject);
+    return has ? "draft" : "todo";
+  }
+  function itemState(it) {
+    var chs = channels(), out = chs.filter(function (c) { return chanState(it, c) === "out"; }).length;
+    if (it.onHold) return { s: "hold", t: "On hold" };
+    if (chs.length && out === chs.length) return { s: "pub", t: "Published" };
+    return { s: "wip", t: out + " of " + chs.length + " out" };
+  }
+  function hasContent(it) { return !!(it.title || it.summary || it.story || Object.keys(it.channels || {}).some(function (k) { var c = it.channels[k] || {}; return c.text || c.subject || c.status; })); }
+
+  /* ============ routing ============ */
+  function route() { return location.hash.slice(1); }
+  function go(h) { if (route() === h) render(); else location.hash = h; }
+  window.addEventListener("hashchange", function () { window.scrollTo(0, 0); render(); });
+  $("back").onclick = function () { go(""); };
+  $("toSetup").onclick = function () { go("setup"); };
+  $("toBrief").onclick = function () { go("brief-" + route().replace(/^(item|brief)-/, "")); };
+  $("toBoard").onclick = function () { go("item-" + route().replace(/^(item|brief)-/, "")); };
+  $("newItem").onclick = newItem;
+  function newItem() {
+    var id = "n" + Date.now().toString(36);
+    db.collection("items").doc(id).set({ title: "", date: "", label: "", summary: "", story: "", source: "", visual: "", onHold: false, brief: {}, channels: {}, extras: {}, created: new Date().toISOString() })
+      .then(function () { items[id] = items[id] || { title: "", channels: {} }; go("brief-" + id); }, function () { setSync("Could not add an item"); });
+  }
+
+  function render() {
+    stale = false;
+    var r = route(), ready = cfg && cfg.status === "ready", keepX = view.scrollLeft;
+    applyBrand();
+    var name = (cfg && cfg.name) || "Workstation";
+    document.title = name;
+    view.textContent = ""; view.classList.remove("wide");
+    if (!db) { view.appendChild(el("p", "empty", "Open this page on claude.ai to load your workstation.")); return; }
+    if (!cfgLoaded || !itemsLoaded) { view.appendChild(el("p", "empty", "Loading your workstation…")); return; }
+    var m = /^(item|brief)-(.+)$/.exec(r), id = m && items[m[2]] ? m[2] : null;
+    var mode = id ? (m[1] === "brief" ? "brief" : "item") : (r === "setup" || !ready) ? "setup" : "overview";
+    $("back").hidden = mode === "overview" || (mode === "setup" && !ready);
+    $("toSetup").hidden = mode !== "overview" || !canEdit;
+    $("newItem").hidden = mode !== "overview" || !canEdit;
+    $("newItem").textContent = "New " + itemWord();
+    $("zoomg").hidden = mode !== "item";
+    $("toBrief").hidden = mode !== "item";
+    $("toBoard").hidden = mode !== "brief";
+    $("ttl").textContent = id ? (items[id].title || "New " + itemWord()) : name;
+    if (mode === "setup" && !ready && !welcomed && r !== "setup") { renderWelcome(); return; }
+    if (mode === "item") { renderItem(id); view.scrollLeft = keepX; } else if (mode === "brief") renderBrief(id); else if (mode === "setup") renderSetup(ready); else renderOverview();
+  }
+
+  /* ============ welcome: the first thing a new owner sees ============ */
+  var welcomed = false;
+  try { welcomed = localStorage.getItem("ws-welcomed") === "1"; } catch (e) {}
+  function renderWelcome() {
+    var w = el("div", "welcome");
+    if (WELCOME.photo) { var im = el("img", "welcome__ph"); im.src = WELCOME.photo; im.alt = WELCOME.author || ""; im.width = 160; im.height = 160; w.appendChild(im); }
+    var h = el("h2", "welcome__h", WELCOME.title + " "); h.appendChild(el("span", null, WELCOME.accent));
+    var go1 = el("button", "btn btn--main btn--big", "Start the setup →"); go1.type = "button";
+    go1.onclick = function () { welcomed = true; try { localStorage.setItem("ws-welcomed", "1"); } catch (e) {} window.scrollTo(0, 0); render(); };
+    var how = el("ol", "how");
+    [["Set it up", "Three short steps, right here. A few minutes."], ["Claude builds it", "Your outputs, your design, your voice."], ["One brief per item", "Claude prepares every channel. You review and publish."]]
+      .forEach(function (x) { var li = el("li"); li.append(el("b", null, x[0]), el("span", "muted", x[1])); how.appendChild(li); });
+    w.append(el("p", "hand", WELCOME.hand), h, el("p", "welcome__p", WELCOME.text), go1);
+    if (WELCOME.author) { var by = el("p", "welcome__by"); by.append(el("b", null, WELCOME.author), document.createTextNode(WELCOME.role ? " · " + WELCOME.role : "")); w.appendChild(by); }
+    var film = el("div", "wsfilm"); w.appendChild(film);
+    w.appendChild(how);
+    if (window.WSFILM) window.WSFILM.mount(film);
+    view.appendChild(w);
+  }
+
+  /* ============ setup: a guided flow ============ */
+  var STEPS = [["what", "Name and source"], ["outputs", "What you need"], ["style", "Design and examples"], ["finish", "Finish"]];
+  var step = 0;
+  function outputsOf(c) { return (Array.isArray(c.channels) ? c.channels : []).concat(Array.isArray(c.extras) ? c.extras : []).filter(Boolean); }
+  function issues(c) {   // [step, text, blocks the build]
+    var out = [], all = outputsOf(c), named = all.filter(function (x) { return String(x.name || "").trim(); });
+    if (!String(c.name || "").trim()) out.push([0, "Give the workstation a name.", true]);
+    if (!String(c.sources || "").trim()) out.push([0, "No source yet. You fill in a short brief per update instead.", false]);
+    if (!named.length) out.push([1, "Add at least one thing you need, with a name.", true]);
+    else if (named.length < all.length) out.push([1, (all.length - named.length) + " output" + (all.length - named.length > 1 ? "s have" : " has") + " no name yet. Name or remove.", true]);
+    if (!String(c.design || "").trim() && !(c.brand && c.brand.site)) out.push([2, "No design system or website. The previews keep a neutral look.", false]);
+    return out;
+  }
+  var ownOpen = false;   // is the "Something else" field open
+  function outputPicker() {   // everything made per item, picked with buttons: one click adds, a second click removes. Saved to cfg.channels or cfg.extras by kind.
+    var wrap = el("div", "pick"), chips = el("div", "chips"), arr = JSON.parse(JSON.stringify(outputsOf(cfg || {})));
+    function again() { renderSetup(cfg.status === "ready"); }
+    function save() {
+      var chs = arr.filter(function (x) { return (KINDS[x.kind] || {}).channel; }), xs = arr.filter(function (x) { return !(KINDS[x.kind] || {}).channel; });
+      saveCfg({ channels: chs, extras: xs }); again();
+    }
+    function same(a, b) { return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase(); }
+    function chip(label, on, fn) {
+      var b = el("button", "chip" + (on ? " chip--on" : ""), (on ? "✓ " : "+ ") + label); b.type = "button"; b.disabled = !canEdit;
+      b.setAttribute("aria-pressed", String(on)); if (on) b.title = "Added. Click to remove."; b.onclick = fn; chips.appendChild(b); return b;
+    }
+    OUTPUT_IDEAS.forEach(function (i) {
+      var at = arr.findIndex(function (x) { return same(x.name, i[1]); });
+      chip(i[1], at >= 0, function () { if (at >= 0) arr.splice(at, 1); else arr.push({ id: uniqueId(arr, slug(i[1]) || "output"), name: i[1], kind: i[0], mode: "manual", system: "" }); save(); });
+    });
+    arr.forEach(function (x) {   // the owner's own ones
+      if (OUTPUT_IDEAS.some(function (i) { return same(i[1], x.name); })) return;
+      chip(x.name || "No name yet", true, function () { arr.splice(arr.indexOf(x), 1); save(); });
+    });
+    if (!ownOpen) chip("Something else", false, function () { ownOpen = true; again(); setTimeout(function () { var n = document.getElementById("s-own-name"); if (n) n.focus(); }, 0); });
+    wrap.append(chips, el("small", "pick__hint", "Click to add. Click again to remove."));
+    if (ownOpen) {
+      var box = el("div", "pick__own"), nl = el("label", null, "What is it called?"), n = el("input", "inp"), pl = el("label", null, "What should Claude make?"), t = el("textarea", "inp"), row = el("div", "row");
+      n.type = "text"; n.id = "s-own-name"; n.maxLength = 60; n.placeholder = "Sales one-liner"; nl.htmlFor = n.id;
+      t.id = "s-own-prompt"; t.rows = 3; t.placeholder = "One sentence a sales colleague can paste into an email. Under 30 words, no jargon."; pl.htmlFor = t.id;
+      var add = el("button", "btn btn--main", "Add"), no = el("button", "btn", "Cancel"); add.type = no.type = "button";
+      add.onclick = function () {
+        var name = n.value.trim(); if (!name) { n.focus(); return; }
+        if (arr.some(function (x) { return same(x.name, name); })) { n.select(); return; }
+        var id = uniqueId(arr, slug(name) || "output"); arr.push({ id: id, name: name, kind: "other", mode: "manual", system: "" });
+        if (t.value.trim()) saveCfg({ prompts: one(id, t.value.trim()) });
+        ownOpen = false; save();
+      };
+      no.onclick = function () { ownOpen = false; again(); };
+      n.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); add.click(); } };
+      row.append(add, no);
+      box.append(nl, n, pl, el("small", null, "A short prompt in your own words. You can change it later behind the Prompt button on the board."), t, row); wrap.appendChild(box);
+    }
+    return wrap;
+  }
+  function field(host, id, label, hint, type, value, onchange, ph) {
+    var f = el("div", "f"), l = el("label", null, label); l.htmlFor = id; f.appendChild(l);
+    if (hint) f.appendChild(el("small", null, hint));
+    var i = el(type === "area" ? "textarea" : "input", "inp"); i.id = id; if (type !== "area") i.type = type || "text";
+    i.value = value || ""; if (ph) i.placeholder = ph; i.disabled = !canEdit;
+    i.oninput = function () { onchange(i.value); };
+    f.appendChild(i); host.appendChild(f); return i;
+  }
+  function select(id, opts, value, onchange, label) {
+    var s = el("select", "inp"); s.id = id; s.setAttribute("aria-label", label); s.disabled = !canEdit;
+    opts.forEach(function (o) { s.appendChild(new Option(o[1], o[0])); });
+    s.value = value || opts[0][0]; s.onchange = function () { onchange(s.value); };
+    return s;
+  }
+  function uniqueId(list, base, self) { var id = base || "element", n = 2; while (list.some(function (x) { return x !== self && x.id === id; })) id = (base || "element") + "-" + n++; return id; }
+  function elementRows(key, kindOpts, withMode) {   // editable rows for cfg.channels or cfg.extras
+    var list = el("div", "rows"), arr = Array.isArray(cfg && cfg[key]) ? JSON.parse(JSON.stringify(cfg[key])) : [];
+    function save() { saveCfg(one(key, arr)); }
+    function draw() {
+      list.textContent = "";
+      arr.forEach(function (ch, i) {
+        var row = el("div", "ch ch--x"); row.dataset.bad = String(!String(ch.name || "").trim());
+        var n = el("input", "inp"); n.type = "text"; n.id = "s-" + key + "-name-" + i; n.placeholder = "Name"; n.value = ch.name || ""; n.setAttribute("aria-label", "Name"); n.disabled = !canEdit;
+        n.oninput = function () { ch.name = n.value; if (!ch.locked) ch.id = uniqueId(arr, slug(n.value), ch); row.dataset.bad = String(!n.value.trim()); save(); };
+        row.append(n, select("s-" + key + "-kind-" + i, kindOpts, ch.kind, function (v) { ch.kind = v; save(); }, "What it looks like"));
+        var rm = el("button", "x", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + (ch.name || "element")); rm.disabled = !canEdit;
+        rm.onclick = function () { arr.splice(i, 1); save(); renderSetup(cfg.status === "ready"); };
+        row.appendChild(rm); list.appendChild(row);
+      });
+      if (!arr.length) list.appendChild(el("p", "muted", "Nothing here yet. Pick one below."));
+    }
+    draw();
+    return { node: list, add: function (kind, name) { arr.push({ id: uniqueId(arr, slug(name)), name: name, kind: kind, mode: "manual", system: "" }); save(); renderSetup(cfg.status === "ready"); } };
+  }
+  function miniMock(kind, n) {   // a tiny, animated sketch of what a frame of this kind looks like on the board
+    var m = el("div", "mk mk--" + kind), i = 0;
+    function ln(w, cls) { var l = el("i", "mk__l" + (cls ? " " + cls : "")); l.style.setProperty("--w", w + "%"); l.style.setProperty("--d", (0.15 + 0.12 * i++) + "s"); m.appendChild(l); return l; }
+    function blk(cls) { var b = el("i", "mk__b " + cls); b.style.setProperty("--d", (0.15 + 0.12 * i++) + "s"); m.appendChild(b); return b; }
+    if (kind === "checklist") { for (var k = 0; k < Math.min(4, Math.max(2, n || 3)); k++) { var r = el("span", "mk__ck"); r.style.setProperty("--d", (0.4 + 0.35 * k) + "s"); r.append(el("b"), el("i", "mk__l")); m.appendChild(r); } return m; }
+    if (kind === "post") { var h = el("span", "mk__who"); h.append(el("b"), el("i", "mk__l")); m.appendChild(h); ln(92); ln(70); blk("mk__img"); var re = el("span", "mk__re"); re.append(el("b"), el("b"), el("b")); m.appendChild(re); return m; }
+    if (kind === "email") { ln(60, "mk__l--bold"); ln(90); ln(84); ln(50); blk("mk__btn"); return m; }
+    if (kind === "article") { blk("mk__bar"); ln(78, "mk__l--bold"); blk("mk__img mk__img--wide"); ln(92); ln(66); return m; }
+    if (kind === "slide") { var s = blk("mk__slide"); s.append(el("i", "mk__l mk__l--bold"), el("i", "mk__l"), el("i", "mk__l")); return m; }
+    if (kind === "visual") { var v = blk("mk__vis"); v.appendChild(el("b", "mk__spark")); return m; }
+    if (kind === "image") { blk("mk__img mk__img--sq"); return m; }
+    if (kind === "video") { var vd = blk("mk__img mk__img--wide mk__vid"); vd.appendChild(el("b")); return m; }
+    if (kind === "note") { m.classList.add("mk--note"); ln(88, "mk__l--hand"); ln(72, "mk__l--hand"); ln(80, "mk__l--hand"); ln(46, "mk__l--hand"); return m; }
+    if (kind === "link") { blk("mk__link"); return m; }
+    ln(40, "mk__l--bold"); ln(86, "mk__l--dot"); ln(74, "mk__l--dot"); ln(80, "mk__l--dot"); return m;   // other: release notes, Slack message, plain text
+  }
+  function boardPreview() {
+    var box = el("div", "mini"), r = el("div", "mini__r"), c = cfg || {}, idx = 0;
+    var chs = (c.channels || []).filter(Boolean), xs = (c.extras || []).filter(Boolean);
+    function tile(name, kind, fixed) {
+      var t = el("div", "tile tile--mk" + (fixed ? " tile--fixed" : "")); t.style.setProperty("--t", (0.08 * idx++) + "s");
+      t.append(el("span", "tile__n", name || "No name yet"), miniMock(kind, chs.length + xs.length)); r.appendChild(t);
+    }
+    tile("Checklist", "checklist", true);
+    chs.filter(function (x) { return !(KINDS[x.kind] || {}).late; }).forEach(function (x) { tile(x.name, x.kind); });
+    r.appendChild(el("div", "tile tile--bar"));
+    tile("Visual", "visual", true);
+    chs.filter(function (x) { return (KINDS[x.kind] || {}).late; }).forEach(function (x) { tile(x.name, x.kind); });
+    xs.forEach(function (x) { tile(x.name, x.kind); });
+    box.append(el("h3", null, "Your board, in small"), r, el("p", "hand mini__hand", "every " + (c.itemName || "update") + " gets one of these"));
+    return box;
+  }
+  function requestText(ready, asDemo) {
+    return [
+      ready ? "I changed the setup of my workstation. Apply the changes." : asDemo ? "Build my workstation as a demo." : "Build my workstation from the setup I filled in.", "",
+      "Workstation: " + ((cfg && cfg.url) || "(the workstation artifact from this chat)"),
+      "Read the document config/main in its database and follow the " + (ready ? "\"Change the setup\"" : "\"Build\"") + " steps of the " + SETUP_SKILL + " skill.",
+      asDemo ? "Demo mode: fill every gap with a sensible choice yourself, do not ask me questions, and add one made-up example item that is clearly marked as a demo."
+             : "Ask me about anything that is unclear before you change something."
+    ].join("\n") + "\n";
+  }
+  var assetsNS = null, localUrls = {};   // assets: editors upload example material; in demo mode files stay in this tab only
+  var EX_TYPES = { md: "text/markdown", txt: "text/plain", csv: "text/csv", json: "application/json", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm" };
+  function exampleDrop(c) {
+    var wrap = el("div", "f"), lab = el("label", null, "Example material"); lab.htmlFor = "s-files";
+    wrap.append(lab, el("small", null, "Upload screenshots, PDFs or documents of things you already made: posts, newsletters, visuals, animation stills. Claude uses them as the reference for every design."));
+    var files = Array.isArray(c.exampleFiles) ? c.exampleFiles.slice() : [];
+    var can = canEdit && (assetsNS || demo);
+    var drop = el("div", "drop"); drop.id = "s-drop";
+    var inp = el("input"); inp.type = "file"; inp.id = "s-files"; inp.multiple = true; inp.className = "drop__in"; inp.disabled = !can;
+    inp.accept = "image/*,application/pdf,video/mp4,video/webm,.md,.txt,.csv";
+    var msg = el("p", "drop__msg");
+    drop.append(inp, el("b", null, can ? "Drop files here or click to choose" : "Uploads are for editors of this page"), el("span", "muted", "Images, PDF, video, text. Up to 20 MB each."), msg);
+    function typeOf(f) { var ext = (f.name.split(".").pop() || "").toLowerCase(); var t = f.type; return Object.values(EX_TYPES).indexOf(t) >= 0 ? t : EX_TYPES[ext] || ""; }
+    function add(list) {
+      var todo = Array.prototype.slice.call(list || []); if (!todo.length) return;
+      msg.textContent = "Uploading " + todo.length + "…";
+      var done = 0, bad = [];
+      todo.forEach(function (f) {
+        var ty = typeOf(f);
+        if (!ty) { bad.push(f.name + " (save it as PDF first)"); finish(); return; }
+        if (!assetsNS) { var lid = "local-" + Math.random().toString(36).slice(2, 10); localUrls[lid] = URL.createObjectURL(f); files.push({ id: lid, name: f.name, type: ty }); finish(); return; }
+        assetsNS.upload(f, { type: ty }).then(function (r) { files.push({ id: r.id, name: f.name, type: r.contentType }); finish(); },
+          function (e) { bad.push(f.name + (e && e.code === "too_large" ? " (too large)" : e && e.code === "unsupported_type" ? " (this type is not supported)" : " (upload failed)")); finish(); });
+      });
+      function finish() {
+        if (++done < todo.length) return;
+        saveCfg({ exampleFiles: files }); renderSetup(cfg.status === "ready");
+        if (bad.length) { var m = document.querySelector(".drop__msg"); if (m) m.textContent = "Not added: " + bad.join(", "); }
+      }
+    }
+    inp.onchange = function () { add(inp.files); };
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("drop--on"); };
+    drop.ondragleave = function () { drop.classList.remove("drop--on"); };
+    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("drop--on"); if (can) add(e.dataTransfer.files); };
+    wrap.appendChild(drop);
+    if (files.length) {
+      var g = el("div", "exg");
+      files.forEach(function (x, i) {
+        var tl = el("div", "exg__t"), src = localUrls[x.id] || (/^[0-9a-f]{32}$/.test(x.id) ? "/_blob/" + x.id : "");
+        if (/^image\//.test(x.type) && src) { var im = el("img"); im.src = src; im.alt = x.name; im.loading = "lazy"; im.onerror = function () { im.replaceWith(el("span", "exg__f", "image")); }; tl.appendChild(im); }
+        else tl.appendChild(el("span", "exg__f", (x.type.split("/")[1] || "file").replace("svg+xml", "svg").toUpperCase()));
+        tl.appendChild(el("small", null, x.name));
+        var rm = el("button", "x", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + x.name); rm.disabled = !can;
+        rm.onclick = function () {
+          files.splice(i, 1); saveCfg({ exampleFiles: files });
+          if (assetsNS && /^[0-9a-f]{32}$/.test(x.id)) assetsNS.delete(x.id).catch(function () {});
+          renderSetup(cfg.status === "ready");
+        };
+        tl.appendChild(rm); g.appendChild(tl);
+      });
+      wrap.appendChild(g);
+    }
+    return wrap;
+  }
+  function renderSetup(ready) {
+    var c = cfg || {}, iss = issues(c), wiz = el("div", "wiz");
+    var head = el("div"); head.style.gridColumn = "1 / -1";
+    head.append(el("p", "hand", ready ? "change what you like" : "a few minutes"), el("h2", null, ready ? "Setup" : "Set up your workstation"),
+      el("p", "muted", ready ? "Change what you like. Then copy the change request on the last step and paste it in your chat with Claude."
+        : "Three short steps. Everything saves as you type, so you can stop and come back. At the end you copy one request and Claude builds it."));
+    if (!canEdit) head.appendChild(el("p", "note", "You can look at this setup, but only an editor of this page can change it."));
+    wiz.appendChild(head);
+    var nav = el("ol", "steps");
+    STEPS.forEach(function (s, i) {
+      var li = el("li"), b = el("button"), bad = iss.filter(function (x) { return x[0] === i; });
+      b.type = "button"; b.append(el("i", null, String(i + 1)), el("span", null, s[1]));
+      if (i === step) b.setAttribute("aria-current", "step");
+      b.dataset.done = i === STEPS.length - 1 || !(i < step || ready) ? "" : bad.some(function (x) { return x[2]; }) ? "warn" : "true";
+      if (b.dataset.done === "warn") b.firstChild.textContent = "!";
+      if (b.dataset.done === "true") b.firstChild.textContent = "✓";
+      b.onclick = function () { step = i; renderSetup(ready); window.scrollTo(0, 0); };
+      li.appendChild(b); nav.appendChild(li);
+    });
+    wiz.appendChild(nav);
+    var p = el("div", "pane"); p.appendChild(el("span", "eyebrow", "Step " + (step + 1) + " of " + STEPS.length));
+    var key = STEPS[step][0];
+
+    if (key === "what") {
+      p.append(el("h2", null, "Name your workstation"), el("p", null, "One place for every product update: the brief, every output, and a checklist of what is out."));
+      field(p, "s-name", "Name of the workstation", null, "text", c.name, function (v) {
+        var patch = { name: v }, P = PRESETS.update;
+        if (!c.itemName) patch.itemName = P.item;
+        if (!c.preset) patch.preset = "update";
+        if (!Array.isArray(c.labels) || !c.labels.length) patch.labels = P.labels;
+        saveCfg(patch);
+      }, "Product update workstation");
+      field(p, "s-sources", "Where does the context about a new update come from?", "A product brief, a Slack channel, a Notion page, a release log. Name it or paste a link.", "area", c.sources, function (v) { saveCfg({ sources: v }); }, "Product brief in Notion. Announcements in #product-updates on Slack.");
+      p.appendChild(el("p", "note", "You can also do this later. But if you describe here where it comes from, and the matching connectors are on in Claude (Slack, Notion, Google Drive...), Claude picks up the context for a new update from there by itself."));
+    }
+    if (key === "outputs") {
+      p.append(el("h2", null, "What do you need for each " + (c.itemName || "update") + "?"), el("p", null, "Each one gets its own preview on the board and a line on the checklist. Claude prepares them; nothing goes out without you."));
+      p.append(outputPicker(), boardPreview());
+    }
+    if (key === "style") {
+      var br = c.brand || {};
+      p.append(el("h2", null, "Show Claude your style"), el("p", null, "Claude uses this for the visuals, the previews and every text it writes."));
+      field(p, "s-design", "Your design system", "If you have one in Claude, paste its link or name. Claude designs everything with it.", "text", c.design, function (v) { saveCfg({ design: v }); }, "Link to your design system");
+      field(p, "s-site", "Your website", "No design system? Claude takes the logo, colour and font from here.", "url", br.site, function (v) { saveCfg({ brand: { site: v } }); }, "https://");
+      p.appendChild(exampleDrop(c));
+      field(p, "s-examples", "Links to examples", "Posts, newsletters, animations or pages you like.", "area", c.examples, function (v) { saveCfg({ examples: v }); });
+      field(p, "s-rules", "Tone of voice and rules", "Language, tone, words you always or never use, length. Short lines work best.", "area", c.rules, function (v) { saveCfg({ rules: v }); }, "English, informal. No exclamation marks. Say customers, not users. LinkedIn posts under 120 words.");
+      p.appendChild(el("p", "note", "Good to know: the first results can look generic. Once your workstation is built, polish it in your chat with Claude until every output looks exactly the way you want. The more examples and context you give here, the closer the first try gets."));
+    }
+    if (key === "finish") {
+      var block = iss.filter(function (x) { return x[2]; });
+      p.append(el("h2", null, block.length ? "Almost there" : ready ? "Changed something?" : "Ready to build"));
+      var ul = el("ul", "todo");
+      iss.forEach(function (x) { var li = el("li"); li.dataset.k = x[2] ? "block" : "hint"; li.appendChild(el("span", null, x[1])); var fx = el("button", "btn", x[2] ? "Fix" : "Add"); fx.type = "button"; fx.onclick = function () { step = x[0]; renderSetup(ready); }; li.appendChild(fx); ul.appendChild(li); });
+      if (!block.length) { var okLi = el("li", null, "Everything Claude needs is here."); ul.insertBefore(okLi, ul.firstChild); }
+      p.appendChild(ul);
+      var dl = el("dl", "sum");
+      [["Name", c.name], ["News comes from", c.sources || "a brief you fill in per update"], ["What you need", outputsOf(c).map(function (x) { return x.name || "?"; }).join(", ")],
+       ["Design", c.design || (c.brand && c.brand.site) || "neutral look"], ["Tone and rules", c.rules || "English, Claude's judgement"]].forEach(function (r) { dl.append(el("dt", null, r[0]), el("dd", null, r[1] || "not set")); });
+      p.append(dl, boardPreview());
+      var acts = el("div", "row");
+      var b = el("button", "btn btn--main btn--big", ready ? "Copy prompt to update my workstation" : "Copy prompt to build my workstation"); b.type = "button"; b.disabled = !!block.length || !canEdit;
+      b.onclick = function () { copyText(requestText(ready, false), b, p); };
+      acts.appendChild(b);
+      p.append(acts, el("p", null, block.length ? "Fix the points marked above first. Then copy the prompt and paste it in your chat with Claude."
+        : ready ? "Paste it in your chat with Claude. Claude compares the setup with what is built and applies the difference."
+        : "Paste it in your chat with Claude. The prompt holds everything Claude needs: it builds the workstation and then walks one real " + (c.itemName || "update") + " through it with you."));
+    }
+    var nv = el("div", "nav");
+    if (step > 0) { var pb = el("button", "btn", "Back"); pb.type = "button"; pb.onclick = function () { step--; renderSetup(ready); window.scrollTo(0, 0); }; nv.appendChild(pb); }
+    if (step < STEPS.length - 1) { var nb = el("button", "btn btn--main", "Next: " + STEPS[step + 1][1]); nb.type = "button"; nb.onclick = function () { step++; renderSetup(ready); window.scrollTo(0, 0); }; nv.appendChild(nb); }
+    nv.appendChild(el("span", "sp", demo ? "Demo: nothing is saved" : "Saves as you type"));
+    p.appendChild(nv);
+    wiz.appendChild(p);
+    view.textContent = ""; view.appendChild(wiz);
+  }
+
+  /* ============ overview ============ */
+  function visual(it, cls) {
+    if (it.visual && okPath(it.visual)) { var im = el("img", cls); im.src = it.visual; im.alt = it.alt || ""; im.loading = "lazy"; im.onerror = function () { im.replaceWith(el("div", "ph " + (cls || ""), "No visual yet")); }; return im; }
+    return el("div", "ph " + (cls || ""), "No visual yet");
+  }
+  function sorted() {
+    return Object.keys(items).sort(function (a, b) { var x = items[a].date || "9999", y = items[b].date || "9999"; return x < y ? 1 : x > y ? -1 : (items[a].created || "") < (items[b].created || "") ? 1 : -1; });
+  }
+  function renderOverview() {
+    var ids = sorted(), chs = channels(), w = itemWord();
+    if (!ids.length) {
+      var s = el("div", "start"), how = el("ol", "how");
+      [["Write a brief", "Answer a few questions about the " + w + ". Rough notes are fine."], ["Claude prepares it", "One text per channel, plus a visual, all on one board."], ["You review and publish", "Edit in place, comment, and tick each channel when it is out."]]
+        .forEach(function (x) { var li = el("li"); li.append(el("b", null, x[0]), el("span", "muted", x[1])); how.appendChild(li); });
+      var nb = el("button", "btn btn--main btn--big", "Start your first " + w); nb.type = "button"; nb.disabled = !canEdit; nb.style.alignSelf = "flex-start"; nb.onclick = newItem;
+      s.append(el("p", "hand", "all set!"), el("h2", null, "Your workstation is ready"), how, nb, el("p", "muted", "Already have a post, release note or page? Paste it in your chat with Claude and ask for a new " + w + "."));
+      view.appendChild(s); return;
+    }
+    [["Working on", function (st) { return st !== "pub"; }], ["Published", function (st) { return st === "pub"; }]].forEach(function (g) {
+      var list = ids.filter(function (id) { return g[1](itemState(items[id]).s); });
+      if (!list.length) return;
+      var sec = el("section"); sec.style.display = "flex"; sec.style.flexDirection = "column"; sec.style.gap = "12px";
+      sec.appendChild(el("h3", null, g[0] + " · " + list.length));
+      var grid = el("div", "grid");
+      list.forEach(function (id) {
+        var it = items[id], st = itemState(it), fresh = !hasContent(it), c = el("button", "card"); c.type = "button"; c.onclick = function () { go((fresh ? "brief-" : "item-") + id); };
+        var b = el("div", "card__b"), top = el("div", "row"), p = el("span", "pill", fresh ? "Brief" : st.t); p.dataset.s = fresh ? "" : st.s;
+        top.append(p, el("span", "muted", it.date || "Date to confirm")); top.lastChild.style.fontSize = "13px";
+        var ul = el("ul", "dots");
+        chs.forEach(function (ch) { var li = el("li"), s = chanState(it, ch), sp = el("span", "pill", STAT[s]); sp.dataset.s = s; li.append(el("span", null, ch.name), sp); ul.appendChild(li); });
+        b.append(top, el("div", "card__t", it.title || "New " + w), el("div", "card__s", it.summary || (fresh ? "Fill in the brief to get started." : "")), ul);
+        c.append(visual(it), b); grid.appendChild(c);
+      });
+      sec.appendChild(grid); view.appendChild(sec);
+    });
+  }
+
+  /* ============ brief: the owner's input for one item ============ */
+  function writeRequest(id) {
+    return ["New " + itemWord() + " for my workstation. Everything I have is in the item.", "",
+      "Workstation: " + ((cfg && cfg.url) || "(the workstation artifact from this chat)"),
+      "Item: database collection \"items\", document \"" + id + "\". Read its source, every file in its files list (Artifact tool, read, path = the file id), its brief if filled, and config/main.",
+      "Follow the \"A new item\" steps of the " + ITEM_SKILL + " skill: fill the core fields, write the text for every channel, and make the visual.",
+      "Ask me first if something is missing that you cannot make up, like a date or a number."].join("\n") + "\n";
+  }
+  function fileDrop(files, onChange, idBase) {   // drag-and-drop uploads; files = [{id, name, type}]
+    var can = canEdit && (assetsNS || demo), wrap = el("div");
+    var drop = el("div", "drop drop--big"); drop.id = idBase + "-drop";
+    var inp = el("input"); inp.type = "file"; inp.id = idBase + "-files"; inp.multiple = true; inp.className = "drop__in"; inp.disabled = !can;
+    inp.accept = "image/*,application/pdf,video/mp4,video/webm,.md,.txt,.csv"; inp.setAttribute("aria-label", "Add files");
+    var msg = el("p", "drop__msg");
+    drop.append(inp, el("b", null, can ? "Drop screenshots, a brief or a document here" : "Uploads are for editors of this page"), el("span", "muted", "Images, PDF, video or text, up to 20 MB each. Or click to choose."), msg);
+    function typeOf(f) { var ext = (f.name.split(".").pop() || "").toLowerCase(); return Object.values(EX_TYPES).indexOf(f.type) >= 0 ? f.type : EX_TYPES[ext] || ""; }
+    function add(list) {
+      var todo = Array.prototype.slice.call(list || []); if (!todo.length) return;
+      msg.textContent = "Uploading " + todo.length + "…";
+      var done = 0, bad = [];
+      todo.forEach(function (f) {
+        var ty = typeOf(f);
+        if (!ty) { bad.push(f.name + " (save it as PDF first)"); fin(); return; }
+        if (!assetsNS) { var lid = "local-" + Math.random().toString(36).slice(2, 10); localUrls[lid] = URL.createObjectURL(f); files.push({ id: lid, name: f.name, type: ty }); fin(); return; }
+        assetsNS.upload(f, { type: ty }).then(function (r) { files.push({ id: r.id, name: f.name, type: r.contentType }); fin(); },
+          function (e) { bad.push(f.name + (e && e.code === "too_large" ? " (too large)" : e && e.code === "unsupported_type" ? " (this type is not supported)" : " (upload failed)")); fin(); });
+      });
+      function fin() { if (++done < todo.length) return; onChange(files, bad); }
+    }
+    inp.onchange = function () { add(inp.files); };
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("drop--on"); };
+    drop.ondragleave = function () { drop.classList.remove("drop--on"); };
+    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("drop--on"); if (can) add(e.dataTransfer.files); };
+    wrap.appendChild(drop);
+    if (files.length) {
+      var g = el("div", "exg");
+      files.forEach(function (x, i) {
+        var tl = el("div", "exg__t"), src = localUrls[x.id] || (/^[0-9a-f]{32}$/.test(x.id) ? "/_blob/" + x.id : "");
+        if (/^image\//.test(x.type) && src) { var im = el("img"); im.src = src; im.alt = x.name; im.loading = "lazy"; im.onerror = function () { im.replaceWith(el("span", "exg__f", "image")); }; tl.appendChild(im); }
+        else tl.appendChild(el("span", "exg__f", (x.type.split("/")[1] || "file").replace("svg+xml", "svg").toUpperCase()));
+        tl.appendChild(el("small", null, x.name));
+        var rm = el("button", "x", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + x.name); rm.disabled = !can;
+        rm.onclick = function () { files.splice(i, 1); if (assetsNS && /^[0-9a-f]{32}$/.test(x.id)) assetsNS.delete(x.id).catch(function () {}); onChange(files, []); };
+        tl.appendChild(rm); g.appendChild(tl);
+      });
+      wrap.appendChild(g);
+    }
+    return { node: wrap, msg: msg };
+  }
+  function renderBrief(id) {
+    var it = items[id], qs = briefQs(), ans = it.brief || {}, w = itemWord(), wrap = el("div", "brief");
+    wrap.append(el("p", "hand", "drop it, Claude does the rest"), el("h2", null, "What's new?"),
+      el("p", "muted", "Give Claude whatever you have: the product brief, screenshots, a link to the Slack message or Notion page, or a few lines in your own words. No form to fill in."));
+    var sb = el("div", "bq"), sl = el("label", null, "Tell Claude about it"); sl.htmlFor = "b-src";
+    var st = el("textarea", "inp inp--big"); st.id = "b-src"; st.value = it.source || ""; st.disabled = !canEdit; st.rows = 5;
+    st.placeholder = "New: teams can schedule reports. Brief: notion.so/… Screenshots below. Live next Monday.";
+    st.oninput = function () { saveItem(id, { source: st.value }); };
+    sb.append(sl, st); wrap.appendChild(sb);
+    var fd = fileDrop(Array.isArray(it.files) ? it.files.slice() : [], function (files, bad) {
+      saveItem(id, { files: files }); render();
+      if (bad && bad.length) { var m = view.querySelector(".drop__msg"); if (m) m.textContent = "Not added: " + bad.join(", "); }
+    }, "b");
+    wrap.appendChild(fd.node);
+    var acts = el("div", "row"), go1 = el("button", "btn btn--main btn--big", "Copy prompt for Claude"); go1.type = "button"; go1.disabled = !canEdit;
+    go1.onclick = function () { copyText(writeRequest(id), go1, wrap); };
+    acts.appendChild(go1); wrap.append(acts, el("p", "muted", "Paste it in your chat with Claude. Claude reads everything here and turns it into a board with every channel side by side."));
+    wrap.appendChild(el("p", "note", "Even quicker: skip this page. Open your chat with Claude, drop the brief or screenshots there and say \"new " + w + " for my workstation\". Claude creates it here for you."));
+    var more = el("details", "more"), sm = el("summary", null, "Want to steer it? Answer a few questions (optional)");
+    more.appendChild(sm); if (qs.some(function (q) { return ans[q.id]; })) more.open = true;
+    qs.forEach(function (q) {
+      var box = el("div", "bq"), l = el("label", null, q.q); l.htmlFor = "b-" + q.id; box.appendChild(l);
+      if (q.hint) box.appendChild(el("small", null, q.hint));
+      var ta = el("textarea", "inp"); ta.id = "b-" + q.id; ta.value = ans[q.id] || ""; ta.disabled = !canEdit; ta.rows = 2;
+      ta.oninput = function () { saveItem(id, { brief: one(q.id, ta.value) }); };
+      box.appendChild(ta); more.appendChild(box);
+    });
+    wrap.appendChild(more);
+    view.appendChild(wrap);
+  }
+
+  /* ============ board: one item ============ */
+  var Z = 0.3, zAuto = true, openStory = {};
+  var TICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  try { var zs = parseFloat(localStorage.getItem("ws-zoom")); if (zs > 0.05 && zs < 2) { Z = zs; zAuto = false; } } catch (e) {}
+  function boardEl() { return view.querySelector(".board"); }
+  function setZoom(z, keep) {
+    Z = Math.min(1.5, Math.max(0.08, z));
+    var b = boardEl(); if (b) b.style.setProperty("--z", Z);
+    $("zval").textContent = Math.round(Z * 100) + "%";
+    if (keep) { zAuto = false; try { localStorage.setItem("ws-zoom", String(Z)); } catch (e) {} }
+  }
+  function fitZoom() {
+    var b = boardEl(); if (!b) return;
+    b.style.setProperty("--z", 1); var w = b.getBoundingClientRect().width;
+    setZoom(w ? view.clientWidth / w : 0.3); zAuto = true;
+    try { localStorage.removeItem("ws-zoom"); } catch (e) {}
+  }
+  $("zin").onclick = function () { setZoom(Z + 0.05, true); };
+  $("zout").onclick = function () { setZoom(Z - 0.05, true); };
+  $("zfit").onclick = fitZoom;
+  view.addEventListener("wheel", function (e) { if (!e.ctrlKey || !boardEl()) return; e.preventDefault(); setZoom(Z * Math.exp(-e.deltaY * 0.01), true); }, { passive: false });
+  window.addEventListener("resize", function () { if (zAuto && boardEl()) fitZoom(); });
+
+  function ed(cls, value, ph, onsave, oneLine) {   // text you edit in place, always plain
+    var n = el("div", "ed " + (cls || "")); n.dataset.ph = ph; n.textContent = value || ""; n.spellcheck = true;
+    n.contentEditable = canEdit ? "plaintext-only" : "false";
+    if (canEdit && n.contentEditable !== "plaintext-only") n.contentEditable = "true";
+    n.oninput = function () { onsave(n.innerText.replace(/\n$/, "")); };
+    n.addEventListener("paste", function (e) { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain")); });
+    if (oneLine) n.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); n.blur(); } };
+    n.setAttribute("role", "textbox"); n.setAttribute("aria-label", ph);
+    return n;
+  }
+  function logo() { var b = brand(); if (b.logo && okPath(b.logo)) { var im = el("img"); im.src = b.logo; im.alt = b.name || ""; return im; } return document.createTextNode((b.name || "?").charAt(0).toUpperCase()); }
+  function okDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || ""); }
+  function fmtDate(d) { if (!okDate(d)) return "Date to confirm"; var p = d.split("-"); return +p[2] + " " + MONTHS[+p[1] - 1].slice(0, 3) + " " + p[0]; }
+  function kicker(it) { if (!okDate(it.date)) return "Coming soon"; var p = it.date.split("-"); return (it.label ? it.label + " · " : "") + MONTHS[+p[1] - 1] + " " + p[0]; }
+  function blocks(text, cls, pCls, ulCls) {   // plain text with ## subheads and - list items, drawn as the real thing
+    var out = el("div", cls);
+    String(text || "").split(/\n\s*\n/).forEach(function (blk) {
+      blk = blk.replace(/^\n+|\n+$/g, ""); if (!blk) return;
+      var lines = blk.split("\n");
+      if (/^##\s/.test(blk)) { out.appendChild(el("h3", null, lines[0].replace(/^##\s*/, ""))); lines = lines.slice(1); if (!lines.length) return; blk = lines.join("\n"); }
+      if (lines.every(function (l) { return /^-\s/.test(l); })) { var ul = el("ul", ulCls); lines.forEach(function (l) { var li = el("li"); li.appendChild(el("span", null, l.replace(/^-\s*/, ""))); ul.appendChild(li); }); out.appendChild(ul); }
+      else out.appendChild(el("p", pCls, blk));
+    });
+    return out;
+  }
+  function twoMode(getText, draw, edCls, ph, onsave, label) {   // shows text as it will look; the link swaps it for the plain text and back
+    var holder = el("div"), btn = el("button", "lnk", label), on = false; btn.type = "button"; btn.hidden = !canEdit;
+    function paint() { holder.textContent = ""; holder.appendChild(on || !getText() ? ed(edCls, getText(), ph, onsave) : draw(getText())); btn.textContent = on ? "Done editing" : label; btn.hidden = !canEdit || !getText(); }
+    btn.onclick = function () { on = !on; paint(); }; paint();
+    return [holder, btn];
+  }
+  function frame(label, body, tools, ptool) {
+    var f = el("div", "frame"), s = el("div", "flabel"), h = el("div", "fhead"), tl = el("div", "ftools"); if (ptool) h.appendChild(ptool); h.appendChild(el("span", "fname", label));
+    (tools || []).forEach(function (t) { if (t) tl.appendChild(t); }); tl.appendChild(commentTool(body, label)); s.append(h, tl); f.append(s, body); return f;
+  }
+  // Comments: a button on every frame opens claude.ai's own comment box on that frame. The shell shows and stores every thread; "Send to Claude" there brings Claude in.
+  var commentsNS = null;
+  var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  function commentTool(target, label) {
+    var b = el("button", "ctool"); b.type = "button"; b.innerHTML = BUBBLE; b.appendChild(el("span", null, "Comment")); b.setAttribute("aria-label", "Comment on " + label);
+    b.onclick = function () {
+      if (!commentsNS) return;
+      commentsNS.openComposer({ element: target }).then(function (r) { if (r && r.opened === false) flash(b.lastChild, "Click again"); }, function () { flash(b.lastChild, "Not available"); });
+    };
+    return b;
+  }
+
+  /* ============ prompts: what Claude follows to make one element. One text per element, in config.prompts.<element id> ============ */
+  var SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6a3.6 3.6 0 0 0 2.5 2.5L22 12l-5.6 1.9a3.6 3.6 0 0 0-2.5 2.5L12 22l-1.9-5.6a3.6 3.6 0 0 0-2.5-2.5L2 12l5.6-1.9a3.6 3.6 0 0 0 2.5-2.5z"/></svg>';
+  var ppOpen = null, ppBtn = null;
+  function promptOf(key) { return (cfg && cfg.prompts && cfg.prompts[key]) || ""; }
+  function promptTool(id, key, name) {
+    var b = el("button", "ptool"); b.type = "button"; b.innerHTML = SPARK; b.appendChild(el("span", null, "Prompt"));
+    b.dataset.has = String(!!promptOf(key)); b.setAttribute("aria-label", "Prompt for " + name); b.setAttribute("aria-expanded", String(!!ppOpen && ppOpen.key === key));
+    b.onclick = function () { openPrompt(id, key, name, b); };
+    return b;
+  }
+  function redoText(id, key, name) {
+    var it = items[id] || {};
+    return ["Redo the " + name + " of \"" + (it.title || id) + "\" with its prompt.", "",
+      "Workstation: " + (cfg.url || "(the workstation artifact from this chat)"),
+      "Item: database collection \"items\", document \"" + id + "\". Element: \"" + key + "\" (" + name + ").",
+      "Follow the \"Redo the\" steps of the " + ITEM_SKILL + " skill: read config/main, make it again from the item's brief and source, and follow prompts." + key + " exactly as it is saved now.",
+      "Show me the result and wait for my yes before you write it to the item.",
+      "Nothing goes out: this only changes the draft on the board."].join("\n") + "\n";
+  }
+  function flash(b, text) { var t = b.textContent; b.textContent = text; setTimeout(function () { b.textContent = t; }, 2000); }
+  function clip(text, b) { try { navigator.clipboard.writeText(text).then(function () { flash(b, "Copied"); }, function () { flash(b, "Copy blocked"); }); } catch (e) { flash(b, "Copy blocked"); } }
+  function openPrompt(id, key, name, btn) {
+    ppOpen = { id: id, key: key, name: name }; ppBtn = btn; if (btn) btn.setAttribute("aria-expanded", "true");
+    var has = !!promptOf(key), tx = $("ppTxt");
+    $("ppTitle").textContent = "Prompt · " + name;
+    $("ppLead").textContent = has ? "This is what Claude follows every time they make the " + name + ": the structure, the length, the tone and what to leave out."
+      : "No prompt is saved for the " + name + " yet. Type how you want it made, or ask Claude to write down how they make it.";
+    tx.value = promptOf(key); tx.readOnly = !canEdit; tx.placeholder = "For example: start with the problem in one line. Keep it under 150 words. No exclamation marks.";
+    $("ppState").textContent = canEdit ? "" : "Read only";
+    $("pp").hidden = false; $("ppBack").hidden = false; tx.scrollTop = 0; $("ppX").focus();
+  }
+  function closePrompt() {
+    if (!ppOpen) return; ppOpen = null; $("pp").hidden = true; $("ppBack").hidden = true;
+    if (ppBtn && ppBtn.isConnected) { ppBtn.setAttribute("aria-expanded", "false"); ppBtn.focus(); } ppBtn = null;
+    if (stale) render();
+  }
+  $("ppTxt").oninput = function () { if (!ppOpen) return; saveCfg({ prompts: one(ppOpen.key, $("ppTxt").value) }); $("ppState").textContent = "Saved to this workstation"; };
+  $("ppX").onclick = closePrompt; $("ppBack").onclick = closePrompt;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && ppOpen) { e.preventDefault(); closePrompt(); } });
+  window.addEventListener("hashchange", closePrompt);
+  $("ppCopy").onclick = function () { clip($("ppTxt").value, $("ppCopy")); };
+  $("ppRedo").onclick = function () { if (ppOpen) clip(redoText(ppOpen.id, ppOpen.key, ppOpen.name), $("ppRedo")); };
+  function tool(text, fn, main) { var b = el("button", "ftool" + (main ? " ftool--main" : ""), text); b.type = "button"; b.onclick = function () { fn(b); }; return b; }
+  function copyTool(text, getText) {
+    return tool(text, function (b) { try { navigator.clipboard.writeText(getText()).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Copy blocked"; }); } catch (e) { b.textContent = "Copy blocked"; } setTimeout(function () { b.textContent = text; }, 2000); });
+  }
+  function dlTool(src, filename) {
+    if (!dlNS || !src || !okPath(src)) return null;
+    return tool("Download", function (b) {
+      b.textContent = "Preparing…";
+      fetch(src).then(function (r) { if (!r.ok) throw new Error("fetch"); return r.blob(); })
+        .then(function (blob) { return dlNS.save({ filename: filename + "." + (src.split(".").pop() || "webp"), data: blob }); })
+        .then(function () { b.textContent = "Downloaded"; }, function (e) { b.textContent = e && e.code === "declined" ? "Download" : "Download failed"; })
+        .then(function () { setTimeout(function () { b.textContent = "Download"; }, 2000); });
+    }, true);
+  }
+
+  function buildCheck(id, it, chs) {
+    var ck = el("div", "check"), done = 0, lb = labels();
+    ck.append(el("span", "k", "Checklist"), el("h3", null, (it.title || "New " + itemWord()).split(":")[0]));
+    chs.forEach(function (ch) {
+      var c = (it.channels || {})[ch.id] || {}, s = chanState(it, ch), b = el("button", "citem"), tx = el("span", "citem__t");
+      if (s === "out") done++;
+      b.type = "button"; b.disabled = !canEdit; b.setAttribute("aria-pressed", String(s === "out"));
+      b.innerHTML = '<span class="dot">' + TICK + "</span>";
+      tx.append(el("b", null, ch.name), el("small", null, s === "out" ? "Out" + (c.outAt ? " since " + c.outAt : "") : STAT[s]));
+      b.appendChild(tx);
+      // ticking is the owner's record that it really went out; unticking goes back to "draft pushed" when there was one
+      b.onclick = function () { saveChan(id, ch.id, s === "out" ? { status: c.draft ? "pushed" : "", outAt: "" } : { status: "out", outAt: new Date().toISOString().slice(0, 10) }); render(); };
+      ck.appendChild(b);
+      if (s === "out" || s === "pushed") {
+        var f = s === "pushed" ? "draft" : "url", li = el("input", "inp"); li.type = "url"; li.id = "l-" + ch.id; li.placeholder = s === "pushed" ? "Link to the draft" : "Link to where it is out"; li.value = c[f] || ""; li.setAttribute("aria-label", li.placeholder + ", " + ch.name); li.disabled = !canEdit;
+        li.oninput = function () { saveChan(id, ch.id, one(f, li.value)); }; ck.appendChild(li);
+      }
+    });
+    var meta = el("div", "check__meta");
+    var dl = el("label", null, "Date "), di = el("input", "inp"); di.type = "date"; di.id = "i-date"; di.value = it.date || ""; di.disabled = !canEdit;
+    di.onchange = function () { saveItem(id, { date: di.value }); render(); }; dl.appendChild(di); meta.appendChild(dl);
+    if (lb.length) { var ll = el("label", null, "Label "); ll.appendChild(select("i-label", [["", "None"]].concat(lb.map(function (x) { return [x, x]; })), it.label || "", function (v) { saveItem(id, { label: v }); render(); }, "Label")); meta.appendChild(ll); }
+    var hold = el("label"), hc = el("input"); hc.type = "checkbox"; hc.id = "i-hold"; hc.checked = !!it.onHold; hc.disabled = !canEdit;
+    hc.onchange = function () { saveItem(id, { onHold: hc.checked }); render(); }; hold.append(hc, document.createTextNode("On hold"));
+    meta.append(hold, el("span", "k", "Source"), ed("check__src", it.source, "Where this came from", function (v) { saveItem(id, { source: v }); }));
+    ck.appendChild(meta);
+    var st = el("span", "cstatus", it.onHold ? "On hold" : done + " of " + chs.length + " out"); st.dataset.done = String(!!chs.length && done === chs.length);
+    ck.append(st, el("span", "chint", "Tick a channel once it is really out."));
+    return ck;
+  }
+  // One build function per kind. Each gets (item id, item, element from the config, that element's saved data) and returns the frame's body.
+  var BUILD = {
+    article: function (id, it, ch, c) {
+      var cl = el("div", "cl"), bar = el("div", "bar"), bt = el("div", "bar__txt");
+      bt.append(el("span", "k", "Draft for " + ch.name), el("span", "bar__s", it.source || ""));
+      bar.appendChild(bt); cl.appendChild(bar);
+      var pg = el("div", "pg"), art = el("article", "update"), meta = el("div", "meta"), main = el("div", "main");
+      meta.append(el("time", null, fmtDate(it.date)), el("span", "author", brand().author ? "by " + brand().author : ""));
+      var tags = el("div", "tags"); if (it.label) tags.appendChild(el("span", "tag", it.label));
+      var vis = el("div", "visual"); vis.appendChild(visual(it, ""));
+      var tg = el("button", "toggle"); tg.type = "button";
+      var wrap = el("div", "storywrap");
+      var tm = twoMode(function () { return items[id].story; }, function (t) { return blocks(t, "story", null, "checks"); }, "story",
+        "The full story. Blank line for a new paragraph, ## for a subhead, - for a list item.", function (v) { saveItem(id, { story: v }); }, "Edit the full story");
+      wrap.append(tm[0], tm[1]);
+      function paintToggle() { var o = openStory[id] !== false; wrap.hidden = !o; tg.textContent = (o ? "Show less" : "Read more") + " "; tg.appendChild(el("span", null, o ? "−" : "+")); }
+      tg.onclick = function () { openStory[id] = openStory[id] === false; paintToggle(); }; paintToggle();
+      main.append(tags,
+        ed("h2", it.title, "Title", function (v) { saveItem(id, { title: v }); $("ttl").textContent = v || "New " + itemWord(); }, true),
+        ed("summary", it.summary, "Summary in one to three sentences", function (v) { saveItem(id, { summary: v }); }),
+        vis, tg, wrap);
+      art.append(meta, main); pg.appendChild(art); cl.appendChild(pg);
+      var foot = el("div", "foot");
+      foot.appendChild(el("span", "foot__s", "You post this one by hand."));
+      if (c.status === "pushed" || c.status === "out") foot.appendChild(el("div", "foot__wf", c.status === "out" ? "Out" + (c.url ? ": " + c.url : "") : "Draft pushed" + (c.draft ? ": " + c.draft : "")));
+      cl.appendChild(foot);
+      return cl;
+    },
+    post: function (id, it, ch, c) {
+      var li = el("div", "li"), card = el("div", "li__card"), head = el("div", "li__head"), av = el("div", "li__av"), who = el("div", "li__who");
+      av.appendChild(logo()); who.append(el("b", null, brand().name || ch.name), el("span", null, "[number] followers"), el("span", null, "1 d"));
+      head.append(av, who);
+      var acts = el("div", "li__acts"); ["Like", "Comment", "Repost", "Send"].forEach(function (a) { acts.appendChild(el("span", null, a)); });
+      card.append(head, ed("li__text", c.text, "Text for " + ch.name, function (v) { saveChan(id, ch.id, { text: v }); }), visual(it, "li__img"), acts); li.appendChild(card);
+      return li;
+    },
+    email: function (id, it, ch, c) {
+      var em = el("div", "em"), ec = el("div", "em__card");
+      if (ch.kind !== "email") {
+        ec.appendChild(ed("em__body", c.text, "Text for " + ch.name, function (v) { saveChan(id, ch.id, { text: v }); }));
+        em.appendChild(ec); return em;
+      }
+      // the mail client's own rows, then the newsletter itself
+      var nm = brand().name || (cfg && cfg.name) || "Your company";
+      var to = el("div", "em__row"); to.append(el("span", null, "From"), el("span", null, nm));
+      var sj = el("div", "em__row"); sj.append(el("span", null, "Subject"), ed("em__subj", c.subject, "Subject", function (v) { saveChan(id, ch.id, { subject: v }); }, true));
+      ec.append(to, sj);
+      var nl = el("div", "nl"), head = el("div", "nl__head"), mark = el("span", "nl__mark");
+      if (brand().logo && okPath(brand().logo)) mark.appendChild(logo()); else mark.textContent = nm.charAt(0).toUpperCase();
+      var when = okDate(it.date) ? " · " + MONTHS[+it.date.split("-")[1] - 1] + " " + it.date.slice(0, 4) : "";
+      head.append(mark, el("b", null, nm), el("span", "nl__issue", cap(itemWord()) + when));
+      nl.appendChild(head);
+      // hero: the email's own picture when it has one, otherwise the item's visual
+      var ownHero = c.hero && okPath(c.hero);
+      if (ownHero) { var hi = el("img", "nl__hero"); hi.src = c.hero; hi.alt = c.heroAlt || ""; nl.appendChild(hi); } else nl.appendChild(visual(it, "nl__hero"));
+      var inn = el("div", "nl__in");
+      if (it.label) inn.appendChild(el("span", "nl__kick", it.label));
+      inn.append(ed("nl__h", c.headline, "Headline", function (v) { saveChan(id, ch.id, { headline: v }); }, true),
+        ed("nl__intro", c.intro, "Intro: what is new and why it matters, in two or three sentences", function (v) { saveChan(id, ch.id, { intro: v }); }));
+      var tm = twoMode(function () { return ((items[id].channels || {})[ch.id] || {}).text; }, function (t) { return blocks(t, "nl__body", null, "nl__list"); }, "nl__body",
+        "The body. Blank line for a new paragraph, ## for a section, - for a highlight.", function (v) { saveChan(id, ch.id, { text: v }); }, "Edit the email text");
+      inn.append(tm[0], tm[1]); nl.appendChild(inn);
+      if (ownHero) {   // the product visual, lower in the email
+        var fig = el("div", "nl__fig"); fig.append(visual(it, "nl__img"), ed("nl__cap", c.caption, "Caption for the visual", function (v) { saveChan(id, ch.id, { caption: v }); }, true)); nl.appendChild(fig);
+      }
+      var close = el("div", "nl__close"), sig = el("div", "nl__sig"), av = el("i", null, (c.sign || brand().author || nm).charAt(0).toUpperCase());
+      sig.append(av, ed("nl__sign", c.sign, "Your name", function (v) { saveChan(id, ch.id, { sign: v }); av.textContent = (v || nm).charAt(0).toUpperCase(); }, true));
+      close.append(ed("nl__closer", c.closer, "Closer: one or two lines to end on", function (v) { saveChan(id, ch.id, { closer: v }); }), sig);
+      nl.appendChild(close);
+      var foot = el("div", "nl__foot"); foot.append(el("b", null, nm), document.createTextNode("You get this email because you follow our " + itemWord() + "s."), el("span", null, "Unsubscribe · Update preferences"));
+      nl.appendChild(foot);
+      ec.appendChild(nl); em.appendChild(ec); return em;
+    },
+    slide: function (id, it, ch) {
+      var sl = el("div", "slide"), tx = el("div", "sl-txt");
+      var tm = twoMode(function () { return ((items[id].channels || {})[ch.id] || {}).text; }, function (t) { return blocks(t, "sl-body", "sl-w", "sl-b"); }, "sl-body",
+        "Slide text. Start a line with - for a bullet.", function (v) { saveChan(id, ch.id, { text: v }); }, "Edit the slide text");
+      tx.append(el("span", "sl-kick", kicker(it)), el("h2", "sl-h", it.title || "Title"), tm[0], tm[1]);
+      sl.append(tx, visual(it, "sl-img"), el("span", "sl-foot", (brand().name ? brand().name + " · " : "") + cap(itemWord()) + "s"));
+      return sl;
+    },
+    image: function (id, it, x, c) {
+      if (c.file && okPath(c.file)) { var im = el("img", "xmedia"); im.onload = function () { if (im.naturalWidth >= 2800) im.classList.add("xmedia--wide"); }; im.src = c.file; im.alt = c.alt || ""; return im; }   // a sheet with many frames (a storyboard) shows at double width so its captions stay readable
+      return el("div", "ph xmedia", "No " + x.name + " yet. Ask Claude to make it, or send Claude your own file.");
+    },
+    video: function (id, it, x, c) {
+      if (c.file && okPath(c.file)) { var v = el("video", "xmedia"); v.src = c.file; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "metadata"; return v; }
+      return el("div", "ph xmedia", "No " + x.name + " yet. Send Claude the file and it shows here.");
+    },
+    note: function (id, it, x, c) { return ed("xnote", c.text, x.name + ": type here", function (v) { saveExtra(id, x.id, { text: v }); }); },
+    link: function (id, it, x, c) {
+      var box = el("div", "xlink"), inp = el("input", "inp"), a = el("a", null, c.url || ""); inp.type = "url"; inp.id = "x-" + x.id; inp.placeholder = "https://"; inp.value = c.url || ""; inp.setAttribute("aria-label", x.name); inp.disabled = !canEdit;
+      if (/^https?:\/\//.test(c.url || "")) { a.href = c.url; a.target = "_blank"; a.rel = "noopener"; }
+      inp.oninput = function () { saveExtra(id, x.id, { url: inp.value }); a.textContent = inp.value; if (/^https?:\/\//.test(inp.value)) a.href = inp.value; else a.removeAttribute("href"); };
+      box.append(inp, a); return box;
+    }
+  };
+  BUILD.other = BUILD.email;
+
+  function renderItem(id) {
+    var it = items[id], chs = channels(), xs = extras();
+    view.classList.add("wide");
+    var board = el("div", "board"); board.style.setProperty("--z", Z);
+    board.appendChild(el("h2", "row-title", (it.title || "New " + itemWord()) + (it.onHold ? " (on hold)" : !it.date ? " (date to confirm)" : "")));
+    var cols = el("div", "cols"); board.appendChild(cols);
+    cols.appendChild(frame("Checklist", buildCheck(id, it, chs)));
+    function chanFrame(ch) {
+      var c = (it.channels || {})[ch.id] || {}, s = chanState(it, ch), sp = el("span", "pill", STAT[s]); sp.dataset.s = s; var tools = [sp];
+      if (ch.kind !== "article") tools.push(copyTool("Copy text", function () { var cur = (items[id].channels || {})[ch.id] || {}; return (cur.subject ? "Subject: " + cur.subject + "\n\n" : "") + [cur.headline, cur.intro, cur.text, cur.caption, cur.closer, cur.sign].filter(Boolean).join("\n\n"); }));
+      return frame(ch.name, BUILD[ch.kind](id, it, ch, c), tools, promptTool(id, ch.id, ch.name));
+    }
+    chs.filter(function (ch) { return !KINDS[ch.kind].late; }).forEach(function (ch) { cols.appendChild(chanFrame(ch)); });
+    // divider, then the visual on its own, then whatever is made from it
+    var dv = el("div", "divider"); dv.appendChild(el("span")); cols.appendChild(dv);
+    cols.appendChild(frame("Visual", visual(it, "shot"), [dlTool(it.visual, id + "-visual")], promptTool(id, "visual", "Visual")));
+    chs.filter(function (ch) { return KINDS[ch.kind].late; }).forEach(function (ch) { cols.appendChild(chanFrame(ch)); });
+    xs.forEach(function (x) {
+      var c = (it.extras || {})[x.id] || {}, tools = [];
+      if (x.kind === "image" || x.kind === "video") tools.push(dlTool(c.file, id + "-" + x.id));
+      if (x.kind === "note") tools.push(copyTool("Copy text", function () { return ((items[id].extras || {})[x.id] || {}).text || ""; }));
+      cols.appendChild(frame(x.name, BUILD[x.kind](id, it, x, c), tools, promptTool(id, x.id, x.name)));
+    });
+    view.appendChild(board);
+    if (zAuto) fitZoom(); else setZoom(Z);
+  }
+
+  /* ============ sample data, used when the page is opened without Claude ============ */
+  function memDb(docs) {
+    var subs = {};
+    function snap(p) { var d = docs[p]; return { id: p.split("/").pop(), exists: !!d, data: function () { return JSON.parse(JSON.stringify(d)); } }; }
+    function fire(p) { (subs[p] || []).concat(subs[p.split("/")[0]] || []).forEach(function (f) { f(); }); }
+    function ref(p) {
+      return { onSnapshot: function (cb) { var f = function () { cb(snap(p)); }; (subs[p] = subs[p] || []).push(f); setTimeout(f, 0); },
+        set: function (d) { docs[p] = JSON.parse(JSON.stringify(d)); fire(p); return Promise.resolve(); },
+        update: function (d) { if (!docs[p]) return Promise.reject({ code: "not_found" }); docs[p] = merge(docs[p], d); fire(p); return Promise.resolve(); } };
+    }
+    return { doc: ref, collection: function (c) { return { doc: function (id) { return ref(c + "/" + id); },
+      onSnapshot: function (cb) { var f = function () { cb({ docs: Object.keys(docs).filter(function (k) { return k.indexOf(c + "/") === 0; }).map(snap) }); }; (subs[c] = subs[c] || []).push(f); setTimeout(f, 0); } }; } };
+  }
+  function demoDocs(asSetup) {
+    var P = PRESETS.update, chs = []; P.channels.forEach(function (x) { chs.push({ id: uniqueId(chs, slug(x[1])), name: x[1], kind: x[0], mode: "manual", system: "", locked: true }); });
+    var art = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#ECEBFF"/><rect x="150" y="130" width="900" height="540" rx="28" fill="#fff"/><rect x="200" y="190" width="420" height="26" rx="13" fill="#E3E1F2"/><rect x="200" y="240" width="300" height="26" rx="13" fill="#E3E1F2"/><rect x="200" y="340" width="800" height="250" rx="18" fill="#F6F5FF" stroke="#5654FF" stroke-width="4"/><rect x="240" y="380" width="360" height="24" rx="12" fill="#5654FF"/><rect x="240" y="436" width="520" height="22" rx="11" fill="#CFCDF0"/><rect x="240" y="486" width="440" height="22" rx="11" fill="#CFCDF0"/><rect x="240" y="536" width="300" height="22" rx="11" fill="#CFCDF0"/></svg>');
+    var cfgDoc = { status: asSetup ? "setup" : "ready", kind: "workstation", url: "", preset: "update", name: P.name, itemName: P.item, labels: P.labels, channels: asSetup ? [] : chs,
+      extras: asSetup ? [] : [{ id: "talking-points", name: "Talking points", kind: "note", locked: true }], languages: asSetup ? "" : "English, informal", brand: asSetup ? {} : { name: "Acme", author: "Sam", accent: "#5654FF" } };
+    if (!asSetup) cfgDoc.prompts = { linkedin: "Goal: one post that explains the update in ten seconds.\n\nStructure\n1. The problem in one short line.\n2. What is new, in one sentence.\n3. How it works: three lines starting with \"- \".\n4. One number or detail worth remembering.\n\nStyle\n- One thought per line. 80 to 140 words.\n- No exclamation marks, no hashtags, no emoji.\n- Only claims that are in the brief.",
+      "product-updates-page": "Title: the feature name, a colon, then what it lets you do.\nSummary: one to three sentences a customer understands without context.\nStory: why it matters first, then how it works (## subheads, - lists), then why we built it.\nNo internal names. No promises about dates.",
+      visual: "Rebuild the screen as a small HTML page with sample data and take a screenshot.\nBrand colour for the one thing the eye should land on.\nNo real customer names. 1200 by 800." };
+    var docs = { "config/main": cfgDoc };
+    if (asSetup) { cfgDoc.name = ""; cfgDoc.itemName = ""; cfgDoc.preset = ""; cfgDoc.labels = []; return docs; }
+    if (/empty/.test(location.search)) { cfgDoc.extras = [{ id: "square", name: "Square visual (1:1)", kind: "image", locked: true }, { id: "talking-points", name: "Talking points", kind: "note", locked: true }]; return docs; }
+    docs["items/saved-replies"] = { title: "Saved replies: answer in one click", date: "2026-03-02", label: "New", created: "2026-03-01T09:00:00.000Z", onHold: false, visual: art, alt: "The reply box with a menu of three saved replies.",
+      summary: "Save a reply once and reuse it in any conversation. Type / to pick one, edit if you like, and send.", source: "Sample item. It shows what a finished " + P.item + " looks like.",
+      story: "Your team answers the same questions every day. Until now that meant typing the same reply again, each time a little differently.\n\n## How it works\n\n- Write a reply and click Save as reply\n- Type / in any conversation to pick it\n- Edit before sending if this customer needs something extra\n\n## Why we built it\n\nIn the pilot, teams answered repeat questions about 40 percent faster. The answers also became more consistent.",
+      brief: P.example,
+      channels: { linkedin: { text: "The same five questions, dozens of times a day.\n\nFrom today you save a reply once and reuse it everywhere:\n\n- type / in any conversation\n- pick the reply\n- edit if you need to, and send\n\nTeams in our pilot answered repeat questions about 40 percent faster." },
+        "customer-newsletter": { subject: "New: saved replies", headline: "Answer repeat questions in one click", intro: "You can now save a reply once and reuse it in any conversation.", text: "## How it works\n\n- Write a reply and click Save as reply\n- Type / in any conversation to pick it\n- Change what you need, and send", closer: "It is live for everyone from Monday.", sign: "The Acme team" },
+        "slide-for-the-deck": { text: "Save a reply once, reuse it in any conversation.\n\n- Type / to pick a reply\n- Edit before sending\n- About 40 percent faster on repeat questions" } },
+      extras: { "talking-points": { text: "Lead with the time saved.\nIt is not a bot: a person still sends every reply.\nAvailable on every plan." } } };
+    docs["items/n-demo-new"] = { title: "", date: "", label: "", summary: "", story: "", source: "", visual: "", onHold: false, brief: {}, channels: {}, extras: {}, created: "2026-03-03T09:00:00.000Z" };
+    return docs;
+  }
+
+  /* ============ connect ============ */
+  function refresh() { if (editing()) stale = true; else render(); }
+  document.addEventListener("focusout", function () { setTimeout(function () { if (stale && !editing()) render(); }, 50); });
+  function listen() {
+    db.doc("config/main").onSnapshot(function (d) {
+      // answers still waiting to be saved win over what the database sends back
+      cfgExists = d.exists; cfg = d.exists ? merge(d.data(), cfgPending || {}) : (cfgPending ? cfg : null);
+      cfgLoaded = true; refresh();
+    }, function () { setSync("Connection lost. Reload the page."); });
+    db.collection("items").onSnapshot(function (snap) {
+      var next = {}; snap.docs.forEach(function (d) { if (d.exists) next[d.id] = itemTimers[d.id] ? merge(d.data(), itemTimers[d.id].patch) : d.data(); });
+      items = next; itemsLoaded = true; refresh();
+    }, function () { setSync("Connection lost. Reload the page."); });
+  }
+  function startDemo(asSetup) {
+    demo = true; canEdit = true; cfgLoaded = itemsLoaded = false; cfgPending = null; step = 0;
+    db = memDb(demoDocs(asSetup)); $("demo").hidden = false; setSync("Demo"); listen();
+  }
+  $("demoSetup").onclick = function () { location.hash = "setup"; startDemo(true); };
+  $("demoBoard").onclick = function () { startDemo(false); go("item-saved-replies"); };
+  function start() {
+    if (!window.claude || !window.claude.use) { startDemo(/setup/.test(location.search + location.hash)); return; }
+    var slow = setTimeout(function () { if (!cfgLoaded || !itemsLoaded) { view.textContent = ""; view.appendChild(el("p", "empty", "This is taking longer than usual. Check your connection and open the page again.")); } }, 10000);
+    claude.use("comments").then(function (c) { commentsNS = c; document.documentElement.classList.toggle("can-comment", !!c); });
+    claude.use("downloads").then(function (d) { dlNS = d; if (d && cfgLoaded && itemsLoaded) refresh(); });
+    claude.use("assets").then(function (a) { assetsNS = a; if (a && document.getElementById("s-drop")) renderSetup(cfg && cfg.status === "ready"); });
+    Promise.all([claude.use("db"), claude.use("user")]).then(function (res) {
+      db = res[0]; var user = res[1];
+      if (!db) { clearTimeout(slow); setSync("Offline"); render(); return; }
+      return (user ? user.canEdit().catch(function () { return false; }) : Promise.resolve(false)).then(function (ce) {
+        canEdit = !!ce; setSync(canEdit ? "Saved" : "View only"); listen();
+      });
+    });
+  }
+  start();
+})();
+</script>
