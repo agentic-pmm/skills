@@ -1,0 +1,1269 @@
+{
+ "version": 6,
+ "parts": [
+  {
+   "key": "inventory",
+   "name": "Inventory",
+   "questions": [
+    "1a",
+    "1b",
+    "1c",
+    "1d"
+   ],
+   "layer": "The register"
+  },
+  {
+   "key": "quality",
+   "name": "Quality",
+   "questions": [],
+   "layer": "Skills and agents"
+  },
+  {
+   "key": "operating",
+   "name": "Operating system",
+   "questions": [
+    "3a",
+    "3b",
+    "3c"
+   ],
+   "layer": "The standard and its owners"
+  },
+  {
+   "key": "knowledge",
+   "name": "Knowledge",
+   "questions": [
+    "4a",
+    "4b",
+    "4c",
+    "4d"
+   ],
+   "layer": "Knowledge hub and customer truth layer"
+  },
+  {
+   "key": "impact",
+   "name": "Impact",
+   "questions": [
+    "5a",
+    "5b",
+    "5c",
+    "5d"
+   ],
+   "layer": "Goals and baseline"
+  }
+ ],
+ "questions": {
+  "1a": {
+   "text": "Could you list every AI tool your team uses next to Claude, paid or free?",
+   "options": [
+    "No",
+    "Roughly",
+    "Yes, it's written down"
+   ],
+   "if0": "Write down every AI tool your team uses next to Claude and what each costs.",
+   "if1": "Turn the rough list into a written one and mark the overlaps.",
+   "working": "Every AI tool the team uses is written down.",
+   "layer": "The register",
+   "impact": [
+    "cost",
+    "risk"
+   ],
+   "foundation": false,
+   "who": "Your marketing operations lead and IT.",
+   "settle": "Which tools stay, which overlap, and who keeps the list."
+  },
+  "1b": {
+   "text": "Do you know which skills, projects, agents and saved prompts your team runs in Claude, and who built each one?",
+   "options": [
+    "No",
+    "Some of them",
+    "All of them"
+   ],
+   "if0": "Find the skills, projects and agents your team runs in Claude. Most teams undercount.",
+   "if1": "Put the ones you know in a register, with who built them.",
+   "working": "You know every skill, project and agent the team runs in Claude and who built it.",
+   "layer": "The register",
+   "impact": [
+    "risk"
+   ],
+   "foundation": false,
+   "who": "The people on your team who build with Claude.",
+   "settle": "Where the register lives, and who adds each new agent to it."
+  },
+  "1c": {
+   "text": "Do you know what marketing spends on AI per month, across Claude seats, extra usage and other tools?",
+   "options": [
+    "No",
+    "A rough guess",
+    "To the euro"
+   ],
+   "if0": "Get your monthly AI spend before your CFO asks for it.",
+   "if1": "Firm up the estimate and find the seats you pay for twice.",
+   "working": "You know your monthly AI spend to the euro.",
+   "layer": "The register",
+   "impact": [
+    "cost"
+   ],
+   "foundation": true,
+   "who": "Finance and your Claude administrator.",
+   "settle": "Who reports the monthly number, and what it includes."
+  },
+  "1d": {
+   "text": "Do you know how much Claude usage (tokens) each person on your team spends per month?",
+   "options": [
+    "No",
+    "A rough idea",
+    "Yes, per person"
+   ],
+   "if0": "Get the Claude usage per person from your Claude administrator, next to what each seat costs.",
+   "if1": "Turn the rough idea of usage into a number per person, each month.",
+   "working": "You know the Claude usage per person.",
+   "layer": "The register",
+   "impact": [
+    "cost"
+   ],
+   "foundation": false,
+   "who": "Your Claude administrator.",
+   "settle": "Who reads the usage per person each month, and what happens with a seat that is barely used."
+  },
+  "3a": {
+   "text": "Does every agent have one named owner?",
+   "options": [
+    "No",
+    "Some do",
+    "Every one"
+   ],
+   "if0": "Name one owner for every agent.",
+   "if1": "Allow no agent without an owner, starting with the unowned ones.",
+   "working": "Every agent has one named owner.",
+   "layer": "The standard and its owners",
+   "impact": [
+    "risk"
+   ],
+   "foundation": false,
+   "who": "Your team leads.",
+   "settle": "Who owns each agent, and what owning one asks of them."
+  },
+  "3b": {
+   "text": "Does an agent have to pass a check before the team uses it?",
+   "options": [
+    "No",
+    "Someone has a look",
+    "Yes, against a written standard"
+   ],
+   "if0": "Put a written standard and a grader in front of every agent.",
+   "if1": "Replace \"someone has a look\" with a standard every agent passes.",
+   "working": "Every agent passes a written standard before the team uses it.",
+   "layer": "The standard and its owners",
+   "impact": [
+    "risk"
+   ],
+   "foundation": true,
+   "who": "Your marketing operations lead and the people who build your agents.",
+   "settle": "Which standard you adopt, and who checks an agent against it."
+  },
+  "3c": {
+   "text": "Are agents reviewed, updated or retired?",
+   "options": [
+    "Never",
+    "When something breaks",
+    "On a schedule"
+   ],
+   "if0": "Review agents twice a year, and whenever a document they work from changes.",
+   "if1": "Move from fixing what breaks to a review schedule.",
+   "working": "Agents are reviewed, updated and retired on a schedule.",
+   "layer": "The standard and its owners",
+   "impact": [
+    "risk"
+   ],
+   "foundation": false,
+   "who": "The owners of your agents.",
+   "settle": "The review dates, and who decides that an agent is retired."
+  },
+  "4a": {
+   "text": "Where do your agents get brand, voice and messaging from?",
+   "options": [
+    "Everyone pastes their own",
+    "A few shared docs",
+    "One shared place every agent reads"
+   ],
+   "if0": "Build one knowledge hub that every agent reads from.",
+   "if1": "Merge the shared docs into one hub that every agent reads from.",
+   "working": "Every agent reads brand, voice and messaging from one shared place.",
+   "layer": "Knowledge hub",
+   "impact": [
+    "revenue",
+    "risk"
+   ],
+   "foundation": true,
+   "who": "Brand, product marketing and marketing operations.",
+   "settle": "Where the hub lives, which documents go in first, and who owns each."
+  },
+  "4b": {
+   "text": "Are your PMM fundamentals (ideal customer, personas, positioning, messaging) written down for agents?",
+   "options": [
+    "Not written down, or scattered",
+    "Written down, for people",
+    "Written as instructions an agent can follow"
+   ],
+   "if0": "Write down your ideal customer, personas, positioning and messaging in one place.",
+   "if1": "Rewrite the fundamentals for agents: explicit, with nothing left to common sense. What a person fills in from context, an agent takes somewhere else.",
+   "working": "Your PMM fundamentals are written as instructions an agent can follow.",
+   "layer": "Knowledge hub",
+   "impact": [
+    "revenue"
+   ],
+   "foundation": true,
+   "who": "Your product marketing lead.",
+   "settle": "Which fundamentals are rewritten first, and who signs off each one.",
+   "always_must": true
+  },
+  "4c": {
+   "text": "What are your PMM fundamentals built on?",
+   "options": [
+    "What we think customers say",
+    "A few calls",
+    "Recorded calls and research"
+   ],
+   "if0": "Ground your fundamentals in what customers say on calls, in their words.",
+   "if1": "Widen the evidence from a few calls to every recorded call and your research.",
+   "working": "Your PMM fundamentals rest on recorded calls and research.",
+   "layer": "Customer truth layer",
+   "impact": [
+    "revenue"
+   ],
+   "foundation": true,
+   "who": "Product marketing, sales and customer success.",
+   "settle": "Which recorded calls and research feed the fundamentals, and who gets access to them."
+  },
+  "4d": {
+   "text": "How are your PMM fundamentals kept up to date?",
+   "options": [
+    "They are not",
+    "Whoever notices fixes them",
+    "A named owner, and new calls feed in"
+   ],
+   "if0": "Give every fundamentals document a named owner and a review date.",
+   "if1": "Replace \"whoever notices\" with a named owner, and feed every new call into the customer truth.",
+   "working": "A named owner keeps the fundamentals current, and new calls feed in.",
+   "layer": "Customer truth layer",
+   "impact": [
+    "revenue",
+    "risk"
+   ],
+   "foundation": false,
+   "who": "Your product marketing lead.",
+   "settle": "Who owns each document, and how often new calls are fed in."
+  },
+  "5a": {
+   "text": "Have you set one business goal that AI in marketing should serve, such as more pipeline on the same budget?",
+   "options": [
+    "No",
+    "An ambition, no number",
+    "A number and a date"
+   ],
+   "if0": "Set one business goal for AI in marketing, with a number and a date, and work backwards from it.",
+   "if1": "Turn the ambition for AI into one business goal with a number and a date.",
+   "working": "AI in marketing serves one business goal with a number and a date.",
+   "layer": "Goals and baseline",
+   "impact": [
+    "revenue"
+   ],
+   "foundation": true,
+   "who": "Your CFO and your CEO.",
+   "settle": "The one goal, its number and its date."
+  },
+  "5b": {
+   "text": "Have you set a goal for what AI should add to pipeline?",
+   "options": [
+    "No",
+    "An ambition, no number",
+    "A number and a date"
+   ],
+   "if0": "Set a pipeline goal for AI, with a number and a date.",
+   "if1": "Turn the pipeline ambition into a target with a date.",
+   "working": "Your pipeline goal for AI has a number and a date.",
+   "layer": "Goals and baseline",
+   "impact": [
+    "revenue"
+   ],
+   "foundation": false,
+   "who": "Your head of sales and your CFO.",
+   "settle": "The pipeline number, its date, and how AI's part in it is counted."
+  },
+  "5c": {
+   "text": "Have you decided what the time AI frees up goes to?",
+   "options": [
+    "No",
+    "We talk about it",
+    "Yes, named work or a budget line"
+   ],
+   "if0": "Decide what freed time goes to, such as more campaigns or a new role, so that faster is not heard as fewer people.",
+   "if1": "Name the work or the budget line that freed time goes to, and write it down.",
+   "working": "The time AI frees up goes to named work or a budget line.",
+   "layer": "Goals and baseline",
+   "impact": [
+    "revenue",
+    "cost"
+   ],
+   "foundation": false,
+   "who": "Your CFO and your team leads.",
+   "settle": "The work or the budget line that freed time goes to."
+  },
+  "5d": {
+   "text": "Do you have a baseline to measure those goals against?",
+   "options": [
+    "No",
+    "We could reconstruct one",
+    "Measured before we started"
+   ],
+   "if0": "Measure output, pipeline and hours now, before anything changes.",
+   "if1": "Reconstruct last quarter as your baseline.",
+   "working": "You measured a baseline before you started.",
+   "layer": "Goals and baseline",
+   "impact": [
+    "revenue",
+    "cost"
+   ],
+   "foundation": true,
+   "who": "Marketing operations and finance.",
+   "settle": "What is measured, over which period, and who keeps the numbers."
+  }
+ },
+ "fallback": {
+  "text": "How often does an AI draft go out without a brand or messaging rewrite?",
+  "options": [
+   "Rarely",
+   "Sometimes",
+   "Mostly"
+  ],
+  "if0": "Your team rewrites most drafts. Give every agent a brand skill and a messaging skill.",
+  "if1": "Make the draft that needs no rewrite the normal case, with a brand check before it goes out.",
+  "working": "Most AI drafts go out without a brand or messaging rewrite.",
+  "layer": "Skills and agents",
+  "impact": [
+   "risk",
+   "cost"
+  ],
+  "who": "Brand and the people who build your agents.",
+  "settle": "Which rules for brand and message every agent carries, and who writes them."
+ },
+ "points": {
+  "1": {
+   "name": "When it applies",
+   "fix": "Open your agent's instructions with the job it does and for whom.",
+   "asks": "The first paragraph says what job the agent does and for whom.",
+   "risk": "Claude picks it up for the wrong request, or not at all."
+  },
+  "2": {
+   "name": "Purpose and success",
+   "fix": "State your agent's purpose and what a good result looks like, one sentence each.",
+   "asks": "One sentence says what it produces and for whom, and another what a good result looks like.",
+   "risk": "Nobody, the agent included, can tell a finished result from a draft."
+  },
+  "3": {
+   "name": "Inputs",
+   "fix": "List what your agent needs each time, mark each as required or optional, and say what it does when one is missing.",
+   "asks": "Each thing it needs is listed as required or optional, with what to do when a required one is missing.",
+   "risk": "It guesses a missing input instead of asking for it."
+  },
+  "4": {
+   "name": "Procedure",
+   "fix": "Number your agent's steps where the order matters, and show where it decides or checks.",
+   "asks": "Where the order matters the steps are numbered, and they show where a decision or a check is made.",
+   "risk": "It skips a step or does the work in a different order from run to run."
+  },
+  "5": {
+   "name": "Rules and their order",
+   "fix": "Write your agent's rules as instructions, and say which wins when two conflict.",
+   "asks": "The rules are written as instructions, and the text says which wins when two conflict.",
+   "risk": "Two rules pull apart and it picks a different one each time."
+  },
+  "6": {
+   "name": "Checks before output",
+   "fix": "Add the checks your agent's output must pass before anyone sees it, and the words it must never use.",
+   "asks": "There is a list of checks the output must pass, and for text for people a list of words that must not appear.",
+   "risk": "Off-brand wording and avoidable mistakes reach the reader."
+  },
+  "7": {
+   "name": "The output",
+   "fix": "Define your agent's output: its format, its length, what goes in and what stays out.",
+   "asks": "The format is stated, the length is a range or a maximum, and it says what goes in and what stays out.",
+   "risk": "Length and form change with whoever asks."
+  },
+  "8": {
+   "name": "Examples and sources",
+   "fix": "Give your agent examples of good output and of output to avoid, and name the documents it works from.",
+   "asks": "It names examples of good output and of output to avoid, and the documents it works from.",
+   "risk": "It writes from what it knows in general, not from your material."
+  },
+  "9": {
+   "name": "Self-check",
+   "fix": "Have your agent answer a short yes-or-no list about its own draft before it shows the draft.",
+   "asks": "Before showing its output, it answers a yes-or-no list about its own draft and rewrites what fails.",
+   "risk": "It hands over a first draft as if it were checked."
+  },
+  "10": {
+   "name": "Tests",
+   "fix": "Give your agent three to five test requests, each with what a good answer must have.",
+   "asks": "There are three to five test requests, each with what a good answer must have.",
+   "risk": "Nobody can show that a change made it better and not worse."
+  },
+  "11": {
+   "name": "Owner and version",
+   "fix": "Record your agent's owner, version, model and what it depends on, in a place outside its instructions.",
+   "asks": "An owner, a version and the model are named, apart from the instructions.",
+   "risk": "When it breaks, nobody knows who fixes it or which version is in use."
+  }
+ },
+ "no_quote": "Nothing in the pasted instructions covers this.",
+ "quality_note": "Judged on the text you pasted. Tests and owner details that live elsewhere count only when they were pasted with it.",
+ "headlines": {
+  "inventory": {
+   "red": "{company} does not yet have a full picture of the AI it runs",
+   "amber": "{company} has a partial picture of its AI, its usage and what it costs",
+   "green": "{company} has a near-complete picture of its AI, its usage and what it costs"
+  },
+  "quality": {
+   "red": "The agent {company} graded meets few points of the standard",
+   "amber": "The agent {company} graded meets part of the standard",
+   "green": "The agent {company} graded meets most of the standard"
+  },
+  "quality_fallback": {
+   "red": "AI drafts at {company} rarely go out without a rewrite",
+   "amber": "Some AI drafts at {company} go out as written, and some need a rewrite",
+   "green": "Most AI drafts at {company} go out without a rewrite"
+  },
+  "operating": {
+   "red": "{company}'s agents are not yet managed as a system",
+   "amber": "{company} manages its agents in part",
+   "green": "{company} runs its agents as a system"
+  },
+  "knowledge": {
+   "red": "{company}'s agents do not yet work from one shared, current source",
+   "amber": "{company}'s knowledge for agents is partly in place",
+   "green": "{company}'s agents work from a shared source that is largely in place"
+  },
+  "impact": {
+   "red": "{company} cannot yet show what AI changes for the business",
+   "amber": "{company}'s goals for AI are only partly set",
+   "green": "{company} has a business goal for AI and a way to measure it"
+  }
+ },
+ "verdicts": [
+  {
+   "min": 0,
+   "max": 39,
+   "name": "Ad hoc",
+   "text": "On these answers, most of what a system needs is not yet in place at {company}.",
+   "short": "the team works with Claude, but most of what a system needs is not yet in place."
+  },
+  {
+   "min": 40,
+   "max": 69,
+   "name": "Structured",
+   "text": "Parts of a system are in place at {company}, and other parts are not yet.",
+   "short": "parts of a system are in place, and other parts are not yet."
+  },
+  {
+   "min": 70,
+   "max": 100,
+   "name": "Systematic",
+   "text": "Most of what a system needs is in place at {company}. Keep it that way by grading every new agent before the team uses it.",
+   "short": "most of what a system needs is in place."
+  }
+ ],
+ "no_help_needed": "With this score and no part in red, you may not need outside help. Keep grading each new agent against the standard.",
+ "next_step": {
+  "leader": "Share this report as it is, and send your CFO the email in the separate file.",
+  "pmm": "Share this report with your marketing leader. The email in the separate file is written for the CFO."
+ },
+ "pmm_title_words": [
+  "product marketing",
+  "product marketer",
+  "pmm"
+ ],
+ "setup": {
+  "title": "The setup this scorecard measures {company} against",
+  "lead": "Read it left to right. Raw customer data feeds the customer truth layer. The truth layer writes the facts into the knowledge hub. Skills carry the rules, and every agent reads from the hub. Connectors link the agents to the tools your team works in. Tools come and go, and the hub stays. The drawing shows the five parts of the scorecard with {company}'s scores. The knowledge hub and the customer truth layer are the two pieces of Knowledge.",
+  "boxes": {
+   "raw": {
+    "name": "Customer data",
+    "lines": [
+     "Call transcripts",
+     "Interviews",
+     "Reviews",
+     "CRM notes"
+    ]
+   },
+   "truth": {
+    "name": "Customer truth",
+    "lines": [
+     "What customers",
+     "said, in their",
+     "words, checked",
+     "against the source"
+    ]
+   },
+   "hub": {
+    "name": "Knowledge hub",
+    "lines": [
+     "Company facts",
+     "Brand and voice",
+     "PMM fundamentals",
+     "Operating context"
+    ]
+   },
+   "agents": {
+    "name": "Agents",
+    "lines": [
+     "Claude set up",
+     "for one job,",
+     "built to one",
+     "standard"
+    ]
+   },
+   "people": {
+    "name": "People, output",
+    "lines": [
+     "Campaigns",
+     "Pages and posts",
+     "Sales material",
+     "Pipeline"
+    ]
+   },
+   "skills": {
+    "name": "Skills",
+    "lines": [
+     "The rules:",
+     "brand, voice,",
+     "messaging, and",
+     "the checks"
+    ]
+   }
+  },
+  "bars": {
+   "operating": "Operating system: one written standard, one owner per agent, reviews on a schedule",
+   "inventory": "Inventory: every tool, every agent, who built it, its usage and what it costs",
+   "impact": "Impact: one business goal, a pipeline goal, a use for freed time, and a baseline"
+  },
+  "layers": [
+   {
+    "key": "truth",
+    "name": "Customer truth layer",
+    "text": "The facts about your customers, taken from recorded calls and research and kept in their own words. It is the part that goes stale fastest, and the part no team keeps current by hand."
+   },
+   {
+    "key": "hub",
+    "name": "Knowledge hub",
+    "text": "One shared place on your own drive, as plain files, that holds what an agent needs to know about the company: facts, brand, voice, the PMM fundamentals and this quarter's context. Each document has a named owner and is written for agents, with nothing left to common sense."
+   },
+   {
+    "key": "agents",
+    "name": "Skills and agents",
+    "text": "Skills carry the rules for brand, voice and messaging. Each agent uses them and reads from the hub, so its output is on-brand and on-message without a rewrite by hand."
+   },
+   {
+    "key": "operating",
+    "name": "Operating system",
+    "text": "One written standard that every agent passes before the team uses it, one owner per agent, and a review on a schedule."
+   },
+   {
+    "key": "inventory",
+    "name": "Register",
+    "text": "The list of every AI tool and every agent, with who built it, its usage and what it costs."
+   },
+   {
+    "key": "impact",
+    "name": "Impact",
+    "text": "One business goal for AI with a number and a date, a pipeline goal, a decision on what freed time goes to, and a baseline to measure against."
+   }
+  ],
+  "status": {
+   "red": "Not in place",
+   "amber": "Partly in place",
+   "green": "In place"
+  },
+  "connectors": "Connectors: the links from your agents to the drive, the CRM, chat and call recordings",
+  "truth_eyebrow": "Customer truth layer · a piece of Knowledge",
+  "drawing": {
+   "title": "The setup this scorecard measures against, with the score for each of the five parts",
+   "note": "Read the boxes left to right. The three bars underneath hold the whole setup together.",
+   "boxes": [
+    {
+     "key": "raw",
+     "name": [
+      "Customer",
+      "data"
+     ],
+     "tag": "What goes in",
+     "lines": [
+      "Call transcripts",
+      "Interviews",
+      "Reviews",
+      "CRM notes"
+     ]
+    },
+    {
+     "key": "truth",
+     "name": [
+      "Customer truth",
+      "layer"
+     ],
+     "tag": "A piece of Knowledge",
+     "lines": [
+      "What customers",
+      "said, in their words,",
+      "checked against",
+      "the source"
+     ]
+    },
+    {
+     "key": "hub",
+     "name": [
+      "Knowledge",
+      "hub"
+     ],
+     "tag": "A piece of Knowledge",
+     "lines": [
+      "Company facts,",
+      "brand and voice,",
+      "PMM fundamentals,",
+      "written for agents"
+     ]
+    },
+    {
+     "key": "agents",
+     "name": [
+      "Skills and",
+      "agents"
+     ],
+     "tag": "A piece of Quality",
+     "lines": [
+      "Skills carry the",
+      "rules. Each agent is",
+      "built to one standard",
+      "and reads the hub"
+     ]
+    },
+    {
+     "key": "people",
+     "name": [
+      "People and",
+      "output"
+     ],
+     "tag": "What comes out",
+     "lines": [
+      "Campaigns",
+      "Pages and posts",
+      "Sales material",
+      "Pipeline"
+     ]
+    }
+   ],
+   "bars": {
+    "operating": "One written standard, one owner per agent, reviews on a schedule. One plan, one place for skills, one method.",
+    "inventory": "The register: every AI tool and every agent, with who built it, its usage and what it costs.",
+    "impact": "One business goal with a number and a date, a pipeline goal, a use for freed time, and a baseline."
+   }
+  }
+ },
+ "truth_page": {
+  "title": "The customer truth layer, and two ways to run it",
+  "why": "Your ideal customer, personas, positioning and messaging are only as strong as the customer understanding beneath them. Every campaign, asset and agent built on them inherits that understanding, mistakes included. A model knows your market in general. It does not know your customers.",
+  "ways_title": "Two ways to run it",
+  "way_claude": {
+   "name": "In Claude, with a skill",
+   "text": "A skill reads your transcripts and drafts the fundamentals. Three jobs stay with you: checking every quote against its transcript, keeping the method the same from run to run, and keeping transcripts, runs and reports in order."
+  },
+  "way_bubble": {
+   "name": "Plug in Bubble",
+   "text": "Bubble turns transcripts into the fundamentals: personas, ideal customer, win and loss reasons, and messaging. Every claim opens the customer quote it rests on."
+  },
+  "reasons_title": "What changes when Bubble runs this layer next to Claude",
+  "reasons": [
+   {
+    "name": "Code checks every quote against your files",
+    "claude": "What the model writes is the finished report. Somebody has to check each quote by hand.",
+    "bubble": "What the model writes is a draft. Code checks it before anyone sees it: an invented quote is removed with its claim, and a reworded quote is put back into the customer's exact words."
+   },
+   {
+    "name": "One fixed method on every run",
+    "claude": "The method is the prompt or skill someone wrote and keeps up to date. A skill loads only when the model decides it fits.",
+    "bubble": "The method runs on every analysis of its type, and its version is recorded with each run."
+   },
+   {
+    "name": "One body of evidence",
+    "claude": "Transcripts, runs and reports spread over chats, projects and folders, and someone has to keep them in order.",
+    "bubble": "Transcripts, runs and reports sit in one shared workspace. Clicking a claim opens the quote in its source."
+   }
+  ],
+  "together": "The two work together. Claude reads Bubble's reports through a connector, so your agents answer from checked evidence. Work on customer evidence goes to Bubble, and writing stays in Claude. The knowledge hub stays yours either way, as plain files on your own drive.",
+  "link_label": "Bubble",
+  "link": "https://getbubble.ai"
+ },
+ "labels": {
+  "report_name": "AI Setup Grader",
+  "opening": "{first_name}, here's where {company}'s Claude setup stands today",
+  "out_of": "out of 100",
+  "fix_title": "Not yet in place",
+  "working_title": "What's already working",
+  "you_answered": "You answered",
+  "sits": "Where it sits in the setup",
+  "from_agent": "From your agent",
+  "skills_count": "Counted in your skills folder: {n} skills.",
+  "agent_graded": "Agent graded",
+  "met": "met",
+  "not_met": "not met",
+  "nothing_to_fix": "Every answer in this part reached the top option.",
+  "nothing_working": "No answer in this part reached the top option yet.",
+  "footer": "Built in your own Claude account. Your answers, your agent's text and this report were sent to nobody.",
+  "your_note": "Your note",
+  "files_title": "With this report comes",
+  "email_link": "A draft email for your CFO",
+  "grading_link": "The full grading of your agent, point by point",
+  "not_scored": "Not scored",
+  "no_points": "No points",
+  "see_rec": "See recommendation",
+  "intro": "{company} scores {score} of 20 on {part}.",
+  "intro_recs": "That gives {k} for this part: {split}.",
+  "intro_no_recs": "There are no recommendations for this part.",
+  "col_priority": "Priority",
+  "col_asked": "What we asked, and your answer",
+  "col_rec": "Recommendation",
+  "col_bears": "Bears on",
+  "col_who": "Who to involve, and what to settle",
+  "settle_word": "Settle",
+  "rec_number_note": "The number after each priority is the recommendation's number in the full list of recommendations.",
+  "intro_strongest": "{company} scores {score} of 20 on {part}, its strongest part.",
+  "intro_weakest": "{company} scores {score} of 20 on {part}, its weakest part.",
+  "numbers": [
+   "no",
+   "one",
+   "two",
+   "three",
+   "four",
+   "five",
+   "six",
+   "seven",
+   "eight",
+   "nine",
+   "ten",
+   "eleven",
+   "twelve",
+   "thirteen",
+   "fourteen",
+   "fifteen",
+   "sixteen",
+   "seventeen",
+   "eighteen",
+   "nineteen",
+   "twenty"
+  ],
+  "count_first": "{w} of the {n} answers {verb}",
+  "count_all": "All {n} answers {verb}",
+  "count_top": [
+   "reaches the top option",
+   "reach the top option"
+  ],
+  "count_mid": [
+   "is partly there",
+   "are partly there"
+  ],
+  "count_none": [
+   "scores no points",
+   "score no points"
+  ],
+  "and": "and",
+  "rec_one": "one recommendation",
+  "rec_many": "{k} recommendations",
+  "part_covers": {
+   "operating": "This part covers how agents are managed and how the team runs Claude."
+  },
+  "count_single": "The one answer {verb}"
+ },
+ "usage_fit": {
+  "text": "How does your team's Claude usage sit against its limits?",
+  "options": [
+   "People often hit the limit, and it holds up their work",
+   "About right",
+   "There is always plenty left",
+   "I don't know"
+  ],
+  "label": "Usage against the limits",
+  "points": [
+   0,
+   2,
+   1,
+   0
+  ],
+  "fix": [
+   "Find out who hits the usage limit and on which work, so that nobody is blocked from finishing their work.",
+   "",
+   "Check the plan of each person: you may pay for more than the team uses.",
+   "Ask your Claude administrator how usage sits against the limits, per person."
+  ],
+  "working": "Usage sits about right against the limits.",
+  "impact": [
+   [
+    "risk"
+   ],
+   [],
+   [
+    "cost"
+   ],
+   [
+    "risk",
+    "cost"
+   ]
+  ],
+  "who": "Your Claude administrator.",
+  "settle": "Who looks into it, and what decides whether a plan goes up or down."
+ },
+ "claude_setup": {
+  "title": "How {company} runs Claude today",
+  "lead": "Three of these answers count in the score of this part: the plans, where skills and documents live, and the method. Where the team works carries no points: the Claude app and Claude Code both fit a setup that is run as a system.",
+  "center": "Claude at {company}",
+  "plans": {
+   "text": "Which Claude plans is your team on? Pick every one that applies.",
+   "label": "Plans",
+   "options": {
+    "free": "Free",
+    "pro": "Pro",
+    "max": "Max",
+    "team": "Team",
+    "enterprise": "Enterprise",
+    "unknown": "I don't know"
+   },
+   "lines": {
+    "individual": "The team is on individual plans, so each person's skills and projects live in their own account. A shared plan lets the team share skills and projects and gives one administrator the view of seats and spend.",
+    "shared": "A shared plan is in place: skills and projects can be shared, and one administrator has the view of seats and spend.",
+    "mixed": "Part of the team is on a shared plan and part on individual plans, so not everyone sees the same skills and projects.",
+    "unknown": "You do not know which plans the team is on. Your Claude administrator can list them."
+   },
+   "points": {
+    "individual": 0,
+    "mixed": 1,
+    "shared": 2,
+    "unknown": 0
+   },
+   "if0": "Move the team to a shared plan, so that skills and projects can be shared and one administrator sees seats and spend.",
+   "if_unknown": "Ask your Claude administrator which plans the team is on, and move the team to a shared plan.",
+   "if1": "Bring everyone onto the shared plan, so that the whole team sees the same skills and projects.",
+   "working": "The whole team is on a shared plan.",
+   "impact": [
+    "risk",
+    "cost"
+   ],
+   "who": "Your Claude administrator and finance.",
+   "settle": "Who moves to the shared plan, when, and what it costs."
+  },
+  "where": {
+   "text": "Where does your team work with Claude?",
+   "label": "Where the team works",
+   "options": [
+    "The Claude app only",
+    "Claude Code only",
+    "Both"
+   ],
+   "lines": [
+    "The team works in the Claude app: chat, projects, skills and connectors.",
+    "The team works in Claude Code, on files and folders.",
+    "The team works in the Claude app and in Claude Code."
+   ]
+  },
+  "store": {
+   "text": "Where does your team keep its skills and the documents they work from?",
+   "label": "Where skills and documents live",
+   "options": [
+    "In each person's own account",
+    "On a shared drive",
+    "In GitHub or another place with version history"
+   ],
+   "lines": [
+    "Skills and documents sit in each person's own account. When someone leaves, their skills leave with them.",
+    "Skills and documents sit on a shared drive, where the team can find one copy of each. Keep a copy of every version there.",
+    "Skills and documents sit in a place with version history, so every change is recorded and can be undone."
+   ],
+   "points": [
+    0,
+    1,
+    2
+   ],
+   "if0": "Move skills and the documents they work from out of personal accounts into one shared place.",
+   "if1": "Keep skills and documents in a place with version history, so that every change is recorded and can be undone.",
+   "working": "Skills and documents sit in a place with version history.",
+   "impact": [
+    "risk"
+   ],
+   "who": "Your marketing operations lead and the people who build your agents.",
+   "settle": "Where skills and documents live, and who may change them."
+  },
+  "method": {
+   "text": "Does your team follow a set method for building with Claude, such as BMAD?",
+   "label": "Method",
+   "options": [
+    "No",
+    "Our own way of working, written down",
+    "A named method"
+   ],
+   "lines": [
+    "There is no set method: each person builds in their own way, so results differ from builder to builder.",
+    "The team builds by its own written way of working.",
+    "The team builds by a named method{name}."
+   ],
+   "points": [
+    0,
+    2,
+    2
+   ],
+   "if0": "Agree one written way of building with Claude, your own or a named method, so that results do not differ from builder to builder.",
+   "if1": "",
+   "working": "The team builds by one set method.",
+   "impact": [
+    "risk"
+   ],
+   "who": "The people on your team who build with Claude.",
+   "settle": "Which method the team follows, and where it is written down."
+  },
+  "article": {
+   "label": "What you gain when you upgrade your Claude setup",
+   "link": ""
+  },
+  "your_note": "Your note",
+  "scored": [
+   "plans",
+   "store",
+   "method"
+  ],
+  "levels": {
+   "title": "Three ways to run Claude, and what each brings",
+   "lead": "All three run the same models, so the difference is not intelligence. The difference is where the team's way of working lives, and how much of the upkeep is done by hand. The Claude app and Claude Code both fit a setup that is run as a system, which is why this answer carries no points.",
+   "cols": [
+    "Claude app",
+    "Claude Code on a shared repository",
+    "A method on top, such as BMAD"
+   ],
+   "rows": [
+    [
+     "What it is",
+     "A conversation with Claude: chat, projects, skills and connectors. It is built for one person working with Claude.",
+     "A shared workspace that Claude works in: a folder of files, such as the positioning, the brand voice, the product facts and the methods, with every change recorded.",
+     "An operating system for the work: named roles, a fixed sequence of steps, and a check at every handoff."
+    ],
+    [
+     "Where the team's way of working lives",
+     "In each person's chats, projects and personal memory.",
+     "In files that load the same way for everyone, every time.",
+     "In the same shared files, plus one process that everyone follows."
+    ],
+    [
+     "Keeping the setup in order",
+     "By hand: a shared drive with every version, a register of what is in use, and a review that a person runs.",
+     "The workspace does it: the history holds every version, and a change is reviewed before it becomes the current one.",
+     "Each step ends with a checklist. Work that fails it goes back, not forward."
+    ],
+    [
+     "When someone leaves",
+     "Their chats and their memory leave with them.",
+     "Nothing is lost. The next person starts with the same setup on day one.",
+     "The roles tell a new person what good looks like at each step."
+    ],
+    [
+     "What it asks of the team",
+     "Nothing new.",
+     "A few hours: the basics of version control, and the habit of writing things down as files.",
+     "Following the steps in their set order."
+    ],
+    [
+     "Best for",
+     "Quick questions, first drafts, exploring, and personal productivity.",
+     "Anything the team does repeatedly and needs to do the same way.",
+     "Work that passes through several hands, from strategy to execution."
+    ]
+   ],
+   "today_label": "{company} today",
+   "here": "{company} works here.",
+   "not_here": "Not in use.",
+   "method_lines": [
+    "No set method yet.",
+    "{company} builds by its own written way of working.",
+    "{company} builds by a named method{name}."
+   ],
+   "link_label": "Read the full comparison on the Bubble blog: Claude Code vs the Claude app for marketing",
+   "link_url": ""
+  }
+ },
+ "lifecycle": {
+  "title": "From proposal to retirement",
+  "lead": "The path every skill and agent takes in a setup that is run as a system. The coloured steps are the ones your answers cover.",
+  "steps": [
+   {
+    "name": "Propose",
+    "text": "The owner writes what it is for",
+    "q": null
+   },
+   {
+    "name": "Build",
+    "text": "To the written standard",
+    "q": null
+   },
+   {
+    "name": "Check",
+    "text": "It passes before use",
+    "q": "3b"
+   },
+   {
+    "name": "Publish",
+    "text": "By its owner",
+    "q": "3a"
+   },
+   {
+    "name": "Register",
+    "text": "Owner, version, result",
+    "q": "3a"
+   },
+   {
+    "name": "Review",
+    "text": "On a schedule",
+    "q": "3c"
+   },
+   {
+    "name": "Retire",
+    "text": "When it is no longer used",
+    "q": "3c"
+   }
+  ]
+ },
+ "quality_context": {
+  "title": "How to read this page",
+  "tested": "Read against an eleven-point standard for one skill or agent, which follows Anthropic's published guidance on writing instructions for Claude.",
+  "meaning": "A point that is not met does not mean your agent does poor work. Many agents that miss points give good results. Each point lowers one risk, such as an agent that guesses a missing input or drifts off brand when nobody checks. The more points are met, the less the result depends on who asks and how.",
+  "link_label": "Open the full grading: what each point asks, what we found in your agent, and what to change",
+  "tested_long": "We read the instructions you pasted against an eleven-point standard for one skill or agent. The standard follows Anthropic's published guidance on writing skills and instructions for Claude."
+ },
+ "grading": {
+  "file": "agent-grading.html",
+  "title": "The grading of {agent}, point by point",
+  "title_noname": "The grading of your agent, point by point",
+  "summary": "{met} of 11 points met.",
+  "asks": "What the standard asks",
+  "verdict": "Result",
+  "found": "What we found in your agent",
+  "reading": "Why",
+  "risk": "The risk when it is missing",
+  "fix": "What to change",
+  "back": "Back to the report"
+ },
+ "follow_up": "Ask me anything about the report, or tell me what to change: an answer, a note, or a blank in the CFO email.",
+ "email": {
+  "file": "cfo-email.html",
+  "title": "A draft email for your CFO",
+  "intro": "Fill in the blanks in square brackets and send it under your own name. The report goes with it as an attachment.",
+  "to": "To: {blank:cfo}",
+  "re": "Subject: productive AI in marketing at {company} in 2027",
+  "opening": "Before I ask for budget for AI in marketing, I had our setup graded, so that the request rests on evidence. We work with Claude, and the setup scores {total} out of 100: {verdict}. The report is attached. Below: where we stand, what is already in place, and what I propose to do first.",
+  "blanks": {
+   "cfo": "[your CFO]",
+   "amount": "[amount to add]",
+   "meeting_date": "[date of the budget meeting to add]",
+   "spend": "[amount to add]",
+   "business_goal": "[number and date to add]",
+   "pipeline_goal": "[number and date to add]"
+  },
+  "quality_agent": "Quality: one of our agents was graded against an 11-point standard and met {met} of 11.",
+  "ask_title": "What I ask",
+  "ask": "A 2027 budget line for productive AI in marketing of {blank:amount}, to carry out the recommendations above. I propose that we judge it on three things: revenue, the pipeline from on-message output; risk, the checks every agent passes before its work goes out; and cost, the monthly AI bill. I will report to you on all three each quarter. I would like to walk you through it before {blank:meeting_date}.",
+  "ok_title": "What is already in place",
+  "propose_title": "What I propose to do first",
+  "propose_more": "The report holds {n} more recommendations, lower in priority, each with who to involve and what to settle.",
+  "do": {
+   "1a": [
+    "Write down every AI tool marketing uses next to Claude, and what each costs.",
+    "Turn our rough list of AI tools into a written one, and mark the overlaps."
+   ],
+   "1b": [
+    "List the skills, projects and agents the team runs in Claude.",
+    "Put the skills and agents we know of in a register, with who built each."
+   ],
+   "1c": [
+    "Get marketing's monthly AI spend on paper: Claude seats, extra usage and other tools.",
+    "Firm up our estimate of the monthly AI spend, and find the seats we pay for twice."
+   ],
+   "1d": [
+    "Get the Claude usage per person, next to what each seat costs.",
+    "Turn our rough idea of Claude usage into a number per person, each month."
+   ],
+   "3a": [
+    "Name one owner for every agent.",
+    "Allow no agent without an owner, starting with the ones that have none."
+   ],
+   "3b": [
+    "Put a written standard in front of every agent, which it passes before the team uses it.",
+    "Replace the informal look at a new agent with a written standard that every agent passes."
+   ],
+   "3c": [
+    "Review every agent twice a year, and whenever a document it works from changes.",
+    "Move from fixing agents when they break to a review schedule."
+   ],
+   "4a": [
+    "Build one shared source for brand, voice and messaging that every agent reads from.",
+    "Merge our shared documents into one source that every agent reads from."
+   ],
+   "4b": [
+    "Write down our ideal customer, personas, positioning and messaging in one place.",
+    "Rewrite our positioning and messaging so that an agent can follow them, with nothing left to common sense."
+   ],
+   "4c": [
+    "Ground our messaging in what customers say on recorded calls, in their words.",
+    "Widen the evidence under our messaging from a few calls to every recorded call and our research."
+   ],
+   "4d": [
+    "Give every document on customers and messaging a named owner and a review date.",
+    "Name one owner for our documents on customers and messaging, and feed every new call in."
+   ],
+   "5a": [
+    "Set one business goal for AI in marketing, with a number and a date. I would like to set it with you.",
+    "Turn our ambition for AI into one business goal with a number and a date. I would like to set it with you."
+   ],
+   "5b": [
+    "Set a pipeline goal for AI, with a number and a date.",
+    "Turn our pipeline ambition for AI into a target with a date."
+   ],
+   "5c": [
+    "Decide what the time AI frees up goes to, such as more campaigns, so that it shows up as output.",
+    "Name the work or the budget line that freed time goes to, and write it down."
+   ],
+   "5d": [
+    "Measure output, pipeline and hours now, as the baseline that everything after is judged against.",
+    "Reconstruct last quarter as our baseline."
+   ]
+  },
+  "do_fallback": [
+   "Give every agent our rules for brand and message, so that drafts stop needing a rewrite.",
+   "Add a brand check before an AI draft goes out, so that a draft with no rewrite becomes the normal case."
+  ],
+  "do_quality": "Bring the agent we graded up to the standard. It meets {met} of 11 points today.",
+  "in_place": {
+   "5a": "Business goal: {blank:business_goal}.",
+   "5b": "Pipeline: our goal is {blank:pipeline_goal}.",
+   "5c": "Freed time: it goes to named work or a budget line.",
+   "5d": "Baseline: measured before we started.",
+   "3b": "Checks: every agent passes a written standard before the team uses it.",
+   "1c": "AI spend: {blank:spend} a month, across Claude seats, extra usage and other tools.",
+   "1d": "Usage: we know the Claude usage per person.",
+   "1a": "Tools: every AI tool the team uses is written down.",
+   "1b": "Agents: we know every skill and agent the team runs and who built it.",
+   "3a": "Owners: every agent has one named owner.",
+   "3c": "Reviews: agents are reviewed, updated and retired on a schedule.",
+   "4a": "Brand and message: every agent reads them from one shared place.",
+   "4b": "Fundamentals: our ideal customer, positioning and messaging are written as instructions an agent can follow.",
+   "4c": "Customer evidence: our messaging rests on recorded calls and research.",
+   "4d": "Upkeep: a named owner keeps the fundamentals current, and new calls feed in."
+  },
+  "usage_ok": "Limits: usage sits about right against the limits.",
+  "quality_fallback_ok": "Quality: most AI drafts go out without a rewrite for brand or message.",
+  "stand_title": "Where we stand",
+  "stand_line": "{part}, {score} of 20: {headline}.",
+  "propose_lead": {
+   "must": "The report ranks these as must have. Each is a foundation the rest depends on.",
+   "should": "The report has no must-have. These are its should-haves.",
+   "nice": "The report has no must-have and no should-have. These are its nice-to-haves."
+  },
+  "do_usage": [
+   "Find out who hits the usage limit and on which work, so that nobody is blocked from finishing their work.",
+   "",
+   "Check each person's plan against what they use, so that we do not pay for more than we need.",
+   "Find out how our usage sits against the limits, per person."
+  ],
+  "do_setup": {
+   "plans": [
+    "Move the team to a shared plan, so that we share skills and projects and one administrator sees seats and spend.",
+    "Bring everyone onto our shared plan, so that the whole team sees the same skills and projects."
+   ],
+   "store": [
+    "Move our skills and documents out of personal accounts into one shared place.",
+    "Keep our skills and documents in a place with version history."
+   ],
+   "method": [
+    "Agree one written way of building with Claude.",
+    ""
+   ]
+  },
+  "in_place_setup": {
+   "plans": "Plans: the whole team is on a shared plan.",
+   "store": "Storage: skills and documents sit in a place with version history.",
+   "method": "Method: the team builds by one set method."
+  }
+ },
+ "quality_rec": {
+  "text": "Bring your agent \"{agent}\" up to the standard. Points not yet met: {open} of 11. Its grading lists what to change, point by point.",
+  "text_noname": "Bring the agent you graded up to the standard. Points not yet met: {open} of 11. Its grading lists what to change, point by point.",
+  "impact": [
+   "risk"
+  ],
+  "who": "The agent's owner, or the person who built it.",
+  "settle": "Which points are fixed first, and when the agent is graded again."
+ },
+ "priorities": {
+  "must": "Must have",
+  "should": "Should have",
+  "nice": "Nice to have"
+ },
+ "impacts": {
+  "revenue": "Revenue",
+  "risk": "Risk",
+  "cost": "Cost"
+ },
+ "exec": {
+  "title": "Executive summary",
+  "range": "Strongest part: {hi}, {hi_score} of 20. Weakest part: {lo}, {lo_score} of 20.",
+  "level": "All five parts score {score} of 20.",
+  "red": "Not yet in place: {parts}.",
+  "no_red": "No part is in red.",
+  "count": "Recommendations: {n}. Must have: {must}. Should have: {should}. Nice to have: {nice}.",
+  "impact": "What they bear on: revenue {revenue}, risk {risk}, cost {cost}. One recommendation can bear on more than one.",
+  "start": {
+   "must": "Start with the must-haves",
+   "should": "No must-haves. Start with the should-haves",
+   "nice": "Only nice-to-haves are left"
+  }
+ },
+ "recs_page": {
+  "eyebrow": "Recommendations",
+  "title": "What {company} can do next, in order of priority",
+  "lead": "Each recommendation names the part of the scorecard it belongs to, what it bears on (revenue, risk or cost) and its priority. Take each one into a conversation with the people named, and settle the detail there. This is the full list in one place: each recommendation also sits on the page of its part, under the same number, next to the answer it comes from.",
+  "rule_title": "How the priority is set",
+  "rule": {
+   "must": "A foundation the rest of the setup depends on, and not in place.",
+   "should": "A foundation that is partly in place, or another gap where nothing is in place yet.",
+   "nice": "A gap that is already partly closed."
+  },
+  "part": "Part",
+  "impact": "Bears on",
+  "who": "Who to involve",
+  "settle": "What to settle",
+  "grading_link": "Open the grading"
+ },
+ "no_recs": "No answer scored below the top option. The report makes no recommendation.",
+ "page_one": {
+  "overall": "Overall score",
+  "where_title": "Where {company} sits",
+  "howto_title": "How to read the overall score",
+  "howto_text": "The overall score is the sum of five parts, each worth 20 points: Inventory, Quality, Operating system, Knowledge and Impact. It says how far the setup is run as a system. It does not say how much the team uses AI, or how good the team is.",
+  "sits": "{company}'s setup scores {total} out of 100, which places it at {verdict}: {short}",
+  "red_count": [
+   "One of the five parts scores red.",
+   "{k} of the five parts score red."
+  ],
+  "no_red": "No part scores red.",
+  "range": "{hi} is the strongest part at {hi_score} of 20, because {hi_why}. {lo} is the weakest at {lo_score} of 20, because {lo_why}.",
+  "level": "All five parts score {score} of 20.",
+  "chart_title": "Overall score {total} out of 100: {verdict}",
+  "chart_note": "The coloured bar is the score. The grey stretches behind it are the ranges it is read against.",
+  "bands": [
+   "Red · under 8",
+   "Amber · 8 to 14",
+   "Green · from 15"
+  ]
+ }
+}
